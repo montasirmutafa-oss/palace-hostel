@@ -6,8 +6,8 @@ pages_build_output_dir = "dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "palace-hostel"
-database_id = "not-created-yet"
+database_id = "9c736507-6c30-4da2-897e-9544f56e76a8"
 
 [[kv_namespaces]]
 binding = "PHOTOS"
-id = "not-created-yet"
+id = "e9b3959e30394ae7bebab7f52b80c486"
