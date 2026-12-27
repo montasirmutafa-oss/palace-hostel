@@ -122,10 +122,22 @@ function tale(root, signal) {
   const label = () => { qgo.textContent = !more.hidden && !reach(qe.value, qw.value) ? U.seeRooms : U.bookNow; }, unfold = () => { more.hidden = false; qf.classList.add('open'); };
   qe.value = draft.email; qw.value = draft.wa;
   for (const el of [qe, qw]) el.addEventListener('input', () => { draft.email = qe.value; draft.wa = qw.value; keep(); el.removeAttribute('aria-invalid'); qerr.textContent = ''; label(); });
+  /* On a phone the form opens as its own panel. Inside the story, scrolling to reach a box under the
+     keyboard would move the story on and fade the form away. The panel ends where the keyboard begins. */
+  const panel = () => {
+    const spot = document.createComment('form'), vv = window.visualViewport, head = make('h2', { id: 'q-h', tabIndex: -1, textContent: U.bookH }), close = make('button', { type: 'button', className: 'btn', textContent: U.close }), d = make('dialog', { className: 'sheet bookpanel' }, make('div', { className: 'bar ' + DAYS[d0] }, head, close)), bar = d.firstChild;
+    const show = () => { const el = document.activeElement; if (el.matches('input,select') && d.contains(el)) d.scrollTop += el.getBoundingClientRect().top - d.getBoundingClientRect().top - Math.max(getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight + 44 : 44, d.clientHeight * .36); };
+    const fit = (e) => { if (vv.scale > 1.05) return; d.style.setProperty('--vh', vv.height + 'px'); d.style.setProperty('--vt', vv.offsetTop + 'px'); if (e?.type === 'resize') show(); };
+    d.setAttribute('aria-labelledby', 'q-h'); qf.replaceWith(spot); d.append(qf); document.body.append(d);
+    close.onclick = () => d.close(); d.onclick = (e) => { if (e.target === d) d.close(); }; d.addEventListener('focusin', show);
+    vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit); signal.addEventListener('abort', () => d.close(), { once: true });
+    d.onclose = () => { vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); more.hidden = true; qf.classList.remove('open'); qerr.textContent = ''; label(); spot.replaceWith(qf); d.remove(); qgo.focus({ preventScroll: true }); };
+    if (vv) fit(); d.showModal(); head.focus({ preventScroll: true });
+  };
   qf.addEventListener('submit', (e) => {
-    e.preventDefault(); qerr.textContent = ''; if (more.hidden) { unfold(); label(); (reach(qe.value, qw.value) ? qe : qgo).focus({ preventScroll: true }); return; }
+    e.preventDefault(); qerr.textContent = ''; if (more.hidden) { unfold(); label(); if (!matchMedia('(min-width:56rem) and (pointer:fine)').matches) { panel(); return; } (reach(qe.value, qw.value) ? qe : qgo).focus({ preventScroll: true }); return; }
     const miss = reach(qe.value, qw.value); if (miss) { const el = miss[1] === 'wa' ? qw : qe; qerr.textContent = U.e[miss[0]]; el.setAttribute('aria-invalid', true); el.focus({ preventScroll: true }); return; }
-    Object.assign(draft, { in: qi.value, out: qo.value, guests: +$('#q-guests', sec).value, step: qi.value >= now && qo.value > qi.value ? 1 : 0 }); keep(); go('book.html');
+    Object.assign(draft, { in: qi.value, out: qo.value, guests: +$('#q-guests', qf).value, step: qi.value >= now && qo.value > qi.value ? 1 : 0 }); keep(); go('book.html');
   });
   const bow = greeter(hero);
   if (calm) return;
