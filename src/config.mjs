@@ -15,13 +15,14 @@ export default {
   bookingSystem: '',
 
   // Prices in baht: the full prices, before any sale, from the hostel's Booking.com page on
-  // 27 December 2026 (2,658, 5,925 and 1,644 taka). A price of null shows "Ask us for the price".
+  // 27 December 2026 (2,658, 5,925, 2,161 and 1,644 taka).
+  // onePerson means the price is for one guest, and two guests see "Ask us for the price". A price of null shows "Ask us for the price".
   // Set pricesAreReal to false to make the site call every price a guide price.
   pricesAreReal: true,
   rooms: {
     dorm:   { price: 447, sleeps: 1 },   // per bed, per night
     twin:   { price: 722, sleeps: 2 },   // per room, per night
-    double: { price: null, sleeps: 2 },
+    double: { price: 587, sleeps: 2, onePerson: true },
     triple: { price: 1610, sleeps: 3 },
   },
   // Longer stays cost less: [from this many nights, per cent off]. These are still examples,

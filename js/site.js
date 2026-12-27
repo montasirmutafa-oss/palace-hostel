@@ -37,9 +37,10 @@ function quote(room, guests, nights) {
   const r = live?.rooms?.[room], units = unitsFor(room, guests), price = r?.price || C.rooms[room].price || 0;
   const steps = r?.longStay || C.longStay, off = (steps.find(([n]) => nights >= n) || [0, 0])[1];
   const each = Math.round(price * (1 - off / 100));
-  return { units, price, ask: !price, off, each, total: each * units * nights, real: r ? r.price > 0 : C.pricesAreReal && (!off || C.longStayIsReal), left: r ? r.left : null };
+  return { units, price, ask: !price || (!r?.price && !!C.rooms[room].onePerson && guests > 1), off, each, total: each * units * nights, real: r ? r.price > 0 : C.pricesAreReal && (!off || C.longStayIsReal), left: r ? r.left : null };
 }
-const priceLines = (el, q, room, nights) => { if (q.ask) return el.replaceChildren(U.askPrice); el.replaceChildren(`${fill(U.aNight, { p: baht(q.each) })} ${room === 'dorm' ? U.bed : U.room}`); if (nights) el.append(make('br'), fill(U.total, { p: baht(q.total) })); if (q.off) el.append(make('small', { textContent: fill(U.off, { n: q.off }) })); if (!q.real) el.append(make('small', { textContent: U.example })); };
+const unitWord = (room) => room === 'dorm' ? U.bed : C.rooms[room].onePerson && !live?.rooms?.[room]?.price ? U.one : U.room;
+const priceLines = (el, q, room, nights) => { if (q.ask) return el.replaceChildren(U.askPrice); el.replaceChildren(`${fill(U.aNight, { p: baht(q.each) })} ${unitWord(room)}`); if (nights) el.append(make('br'), fill(U.total, { p: baht(q.total) })); if (q.off) el.append(make('small', { textContent: fill(U.off, { n: q.off }) })); if (!q.real) el.append(make('small', { textContent: U.example })); };
 
 /* ---------- Drawing: flower lattice, garland, card ---------- */
 const lattices = {};
@@ -326,7 +327,7 @@ function bookPart(root, signal) {
     const cost = $('[data-sum-cost]', root); if (q) priceLines(cost, q, draft.room, k); else cost.replaceChildren();
     const s = `${draft.in}|${draft.out}`; if (s !== sig) { sig = s; draw(k ? flowersFor(k, dow(draft.in)).days : [], draft.in ? dow(draft.in) : 0); }
     sure.hidden = !draft.room; if (draft.room && k) { $('[data-confirm-room]', f).textContent = `${U.rooms[draft.room]}${q.units > 1 ? ` x ${q.units}` : ''}`; $('[data-confirm-dates]', f).textContent = `${show(draft.in)} – ${show(draft.out)}, ${nightText(k)}, ${guestText(draft.guests)}`; } buttons();
-    $$('[data-pick-price]', f).forEach((e) => { const r = e.dataset.pickPrice, p = quote(r, draft.guests, k || 1), t = freeText(p); e.textContent = [p.ask ? U.askPrice : `${fill(U.aNight, { p: baht(p.each) })} ${r === 'dorm' ? U.bed : U.room}`, t].filter(Boolean).join('. '); e.closest('.pick').classList.toggle('off', p.left !== null && p.left < p.units); });
+    $$('[data-pick-price]', f).forEach((e) => { const r = e.dataset.pickPrice, p = quote(r, draft.guests, k || 1), t = freeText(p); e.textContent = [p.ask ? U.askPrice : `${fill(U.aNight, { p: baht(p.each) })} ${unitWord(r)}`, t].filter(Boolean).join('. '); e.closest('.pick').classList.toggle('off', p.left !== null && p.left < p.units); });
   };
   const sync = () => { I.value = draft.in; O.value = draft.out; for (const el of [I, O]) el.parentNode.toggleAttribute('data-empty', !el.value); I.min = now; O.min = plus(draft.in || now, 1); $$('[data-nights]', f).forEach((b) => b.setAttribute('aria-pressed', +b.dataset.nights === n())); $('#b-guests', f).textContent = draft.guests; $$('[name=room]', f).forEach((r) => { r.checked = r.value === draft.room; }); $$('[name=why]', f).forEach((r) => { r.checked = r.value === draft.why; }); $$('[data-if]', f).forEach((d) => { d.hidden = d.dataset.if !== draft.why; }); err.textContent = ''; drawCal(); sum(); keep(); free(); };
   let asked = '';
