@@ -14,18 +14,19 @@ export default {
   // emailed and checked for free rooms automatically, and prices come from your Google Sheet.
   bookingSystem: '',
 
-  // Prices in baht. These are the prices on the hostel's Booking.com page on 27 December 2026, for
-  // 1 March 2027, turned from taka into baht. While pricesAreReal is false, the site calls them guide
-  // prices. When they are the prices you want to charge, set it to true. A price of null shows
-  // "Ask us for the price".
-  pricesAreReal: false,
+  // Prices in baht: the full prices, before any sale, from the hostel's Booking.com page on
+  // 27 December 2026 (2,658, 5,925 and 1,644 taka). A price of null shows "Ask us for the price".
+  // Set pricesAreReal to false to make the site call every price a guide price.
+  pricesAreReal: true,
   rooms: {
-    dorm:   { price: 222, sleeps: 1 },   // per bed, per night
-    twin:   { price: 359, sleeps: 2 },   // per room, per night
+    dorm:   { price: 447, sleeps: 1 },   // per bed, per night
+    twin:   { price: 722, sleeps: 2 },   // per room, per night
     double: { price: null, sleeps: 2 },
-    triple: { price: 800, sleeps: 3 },
+    triple: { price: 1610, sleeps: 3 },
   },
-  // Longer stays cost less: [from this many nights, per cent off]. These are still examples.
+  // Longer stays cost less: [from this many nights, per cent off]. These are still examples,
+  // so a price with a discount is called a guide price until longStayIsReal is true.
+  longStayIsReal: false,
   longStay: [[180, 35], [30, 25], [7, 10]],
 
   // Partner hospitals you are allowed to name, for example ['First Hospital', 'Second Hospital'].

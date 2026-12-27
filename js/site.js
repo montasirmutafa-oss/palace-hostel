@@ -37,7 +37,7 @@ function quote(room, guests, nights) {
   const r = live?.rooms?.[room], units = unitsFor(room, guests), price = r?.price || C.rooms[room].price || 0;
   const steps = r?.longStay || C.longStay, off = (steps.find(([n]) => nights >= n) || [0, 0])[1];
   const each = Math.round(price * (1 - off / 100));
-  return { units, price, ask: !price, off, each, total: each * units * nights, real: r ? r.price > 0 : C.pricesAreReal, left: r ? r.left : null };
+  return { units, price, ask: !price, off, each, total: each * units * nights, real: r ? r.price > 0 : C.pricesAreReal && (!off || C.longStayIsReal), left: r ? r.left : null };
 }
 const priceLines = (el, q, room, nights) => { if (q.ask) return el.replaceChildren(U.askPrice); el.replaceChildren(`${fill(U.aNight, { p: baht(q.each) })} ${room === 'dorm' ? U.bed : U.room}`); if (nights) el.append(make('br'), fill(U.total, { p: baht(q.total) })); if (q.off) el.append(make('small', { textContent: fill(U.off, { n: q.off }) })); if (!q.real) el.append(make('small', { textContent: U.example })); };
 

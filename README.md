@@ -31,7 +31,7 @@ Edit the file, then run `node build.mjs` in this folder. You need [Node.js](http
 | Colours and layout | `css/site.css` |
 | Drawings | `src/art.mjs` |
 
-The prices in `src/config.mjs` are **guide prices**, taken from the hostel's Booking.com page. When they are the prices you want to charge, set `pricesAreReal` to `true`, and the words "Guide price" disappear. A price of `null` shows "Ask us for the price". The discounts for longer stays are still examples.
+The prices in `src/config.mjs` are the full prices, before any sale, from the hostel's Booking.com page. A price of `null` shows "Ask us for the price". The discounts for longer stays are still examples, so the site calls a discounted price a "guide price" until `longStayIsReal` is `true`.
 
 ## Bookings
 

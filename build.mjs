@@ -8,7 +8,7 @@ import config from './src/config.mjs';
 
 const hosted = process.argv.indexOf('--hosted') > 0 ? process.argv[process.argv.indexOf('--hosted') + 1] : '';
 const T = { en: (en) => en, th: (_, th) => th };
-const publicConfig = Object.fromEntries(['url', 'phone', 'whatsapp', 'bookingSystem', 'pricesAreReal', 'rooms', 'longStay'].map((k) => [k, config[k]]));
+const publicConfig = Object.fromEntries(['url', 'phone', 'whatsapp', 'bookingSystem', 'pricesAreReal', 'longStayIsReal', 'rooms', 'longStay'].map((k) => [k, config[k]]));
 const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 const year = new Date().getUTCFullYear();
 
