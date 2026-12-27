@@ -223,7 +223,18 @@ form+.small{margin-top:1rem}
 @media (min-width:60rem){.word{min-height:19rem}}
 
 dl{margin:0}dl>div{display:grid;grid-template-columns:9rem 1fr;gap:1rem;padding:.7rem 0;border-bottom:2px solid currentColor}dt{font-weight:600}dd{margin:0;overflow-wrap:anywhere}
-.shots{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.shots .photo:first-child{grid-column:1/-1}.shots .photo{aspect-ratio:4/3}
+.pairs{margin:1.6rem 0 2.6rem}@media (min-width:56rem){.pairs{columns:2;column-gap:4rem}.pairs>div{break-inside:avoid}}
+figure{margin:0}.photo{position:relative}.count{position:absolute;right:.6rem;bottom:.6rem;padding:.15rem .6rem;border-radius:.3rem;background:#1d1238;color:#fff;font-weight:600;font-size:.95rem}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.shots figure{aspect-ratio:4/3}.shots figure:first-child{grid-column:1/-1}
+@media (min-width:48rem){.shots.three{grid-template-columns:repeat(3,1fr);gap:1rem}.shots.three figure:first-child{grid-column:auto}}
+/* From the street to the balcony: big building, then the way in */
+.walk{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:44vw;gap:.6rem}.walk figure,.arrive figure,.one figure{position:relative}
+.walk .p-front{grid-column:1/-1;grid-row:span 2}.walk .p-terrace-front{grid-column:1/-1}.walk .p-balcony .photo img{object-position:50% 70%}
+.walk figcaption{position:absolute;left:0;bottom:0;max-width:calc(100% - .6rem);padding:.4rem .8rem;background:#1d1238;color:#fff;font-weight:600;line-height:1.35;pointer-events:none}@media (max-width:30rem){.walk figcaption{padding:.25rem .6rem;font-size:.95rem}}
+@media (min-width:56rem){.walk{grid-template-columns:repeat(4,1fr);grid-auto-rows:clamp(12rem,17.5vw,16.5rem);gap:1rem}.walk .p-front{grid-column:1/3;grid-row:1/3}.walk .p-balcony{grid-column:4;grid-row:1/3}.walk .p-entrance{grid-column:3;grid-row:1}.walk .p-food{grid-column:3;grid-row:2}.walk .p-terrace-front{grid-column:1/3;grid-row:3}.walk .p-view{grid-column:3/5;grid-row:3}}
+.arrive{display:grid;gap:.6rem}.arrive .p-street{aspect-ratio:1}.arrive .p-street img{object-position:50% 80%}.arrive .p-entrance{aspect-ratio:4/3}
+.one{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.one figure{aspect-ratio:4/3}.one .p-triple-beds{grid-column:1/-1;aspect-ratio:auto}.one .p-triple-beds .photo{aspect-ratio:3/2;height:auto}.one figcaption{margin-top:.5rem}
+.near>div{grid-template-columns:5rem 1fr}.turn{display:flex;gap:.6rem;flex:none}
 
 /* The way here */
 .way{display:grid;gap:3rem 4rem}
@@ -391,7 +402,8 @@ html:has(.bookpanel[open]){overflow:hidden}
 dialog{border:0;padding:0;color:inherit}dialog::backdrop{background:rgb(20 10 40/.9)}
 .viewer{background:none;max-width:none;max-height:none;width:100vw;height:100dvh;margin:0;color:#fff}
 .viewer[open]{display:grid;grid-template-rows:auto 1fr auto;gap:.6rem;padding:1rem}
-.viewer img{width:100%;height:100%;min-height:0;object-fit:contain}
+.viewer img{width:100%;height:100%;min-height:0;object-fit:contain;touch-action:pan-y pinch-zoom}
+@media (max-width:40rem){.viewer .bar:last-child{flex-direction:column;align-items:stretch;gap:.8rem}.viewer .turn button{flex:1}}
 .viewer .bar{display:flex;justify-content:space-between;gap:1rem;align-items:center}.viewer button{min-width:3rem;min-height:3rem;border:2px solid #fff;border-radius:.4rem;background:#1d1238;color:#fff;padding:.3rem 1rem;cursor:pointer}
 .drive{background:#f8bd1c;color:#1d1238;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0}
 .drive[open]{display:flex;flex-direction:column;justify-content:space-between;gap:1.5rem;padding:clamp(1.25rem,5vw,4rem)}

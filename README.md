@@ -22,10 +22,10 @@ Edit the file, then run `node build.mjs` in this folder. You need [Node.js](http
 | --- | --- |
 | Prices, long-stay discounts, phone, WhatsApp, LINE, email | `src/config.mjs` |
 | Names of partner hospitals | `hospitals` in `src/config.mjs` |
-| Check-in and check-out times, payment, cancelling | the last lines of `src/config.mjs` |
+| Check-in and check-out times, children, airport car, payment, cancelling | the last lines of `src/config.mjs` |
 | Any sentence, in English or Thai | `src/pages.mjs` |
 | Places, hospitals and their routes | `src/places.mjs` |
-| Photos of the hostel | `images/` (keep the same file names and both sizes) |
+| Photos of the hostel | `images/` (both sizes), with the size and description of each in `src/house.mjs` |
 | The host who greets guests | `src/host.mjs` (the drawing), `greeter` in `js/site.js` (the movement) |
 | Photos of places | `images/places/`, with the photographer and licence in `src/photos.json` |
 | Colours and layout | `css/site.css` |

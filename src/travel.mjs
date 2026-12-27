@@ -12,7 +12,7 @@ const DAY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const picture = (p, t, i) => has(p.id)
   ? `<img loading="lazy" src="images/places/${p.id}-640.webp" srcset="images/places/${p.id}-640.webp 640w, images/places/${p.id}-1120.webp 1120w" sizes="(max-width: 40rem) 92vw, (max-width: 70rem) 46vw, 24rem" width="640" height="480" alt="${photos[p.id]?.alt ? t(...photos[p.id].alt) : t(...p.name)}">`
   : `<span class="nopic ${DAY[i % 7]}" aria-hidden="true" lang="th">${p.name[1]}</span>`;
-const first = (p, t) => p.way[0].via ? [{ c: 'walk', h: ['Walk to BTS Punnawithi (E11)', 'เดินไป BTS ปุณณวิถี (E11)'], p: ['About 10 minutes from our door.', 'ราว 10 นาทีจากที่พัก'] }]
+const first = (p, t) => p.way[0].via ? [{ c: 'walk', h: ['Walk to BTS Punnawithi (E11)', 'เดินไป BTS ปุณณวิถี (E11)'], p: ['About 12 minutes from our door.', 'ราว 12 นาทีจากที่พัก'] }]
   : p.way[0].c === 'air' ? [{ c: 'cab', h: ['Go to the airport', 'ไปสนามบิน'], p: ['Suvarnabhumi is about 15 km from us.', 'สุวรรณภูมิห่างจากเราราว 15 กม.'] }] : [];
 /* The short version of a route, one coloured sign for each leg */
 const hop = (s, t) => { const n = /\d+( to \d+)?/.exec(s.h[0])?.[0], min = n && /minute/.test(s.h[0]) ? ` ${n.replace(' to ', '–')} ${t('min', 'นาที')}` : ''; return s.via ? `${{ bts: 'BTS', silom: 'BTS', gold: 'BTS', mrt: 'MRT', yellow: 'MRT' }[s.c]} ${t(ST[s.via.at(-1)][2], ST[s.via.at(-1)][3])}` : s.c === 'walk' ? t('Walk', 'เดิน') + min : s.c === 'cab' ? (/shuttle/i.test(s.h[0]) ? t('Shuttle', 'รถรับส่ง') : /^Car/.test(s.h[0]) ? t('Car', 'รถ') : t('Taxi', 'แท็กซี่') + min) : { boat: t('Boat', 'เรือ'), rail: t('Train', 'รถไฟ'), bus: t('Bus', 'รถบัส'), air: t('Fly', 'เครื่องบิน') }[s.c]; };

@@ -30,9 +30,12 @@ export default {
   hospitals: [],
 
   // House details: ['English', 'ไทย']. Leave as null to hide.
-  checkIn: null,     // ['From 2 pm', 'ตั้งแต่ 14.00 น.']
-  checkOut: null,
-  reception: null,
+  // From the hostel's Agoda page, December 2026. Each line is ['English', 'ไทย'], or null to leave it out.
+  checkIn: ['From 2 pm to 11 pm', '14.00 ถึง 23.00 น.'],
+  checkOut: ['By 12 noon', 'ก่อนเที่ยงวัน'],
+  reception: ['Open until 11 pm. Coming later? Message us first.', 'เปิดถึง 23.00 น. หากมาถึงช้ากว่านี้ ส่งข้อความบอกเราก่อน'],
+  children: ['Up to 6 years old, free in your bed', 'อายุไม่เกิน 6 ปี นอนเตียงเดียวกับคุณ พักฟรี'],
+  pickup: ['Around 700 baht. Ask us before you fly.', 'ราว 700 บาท แจ้งเราก่อนขึ้นเครื่อง'],
   payment: null,     // how guests pay you
   cancel: null,      // cancellation rule
 };

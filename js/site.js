@@ -202,14 +202,17 @@ function roomsPart(root) {
   words.forEach((w) => w.addEventListener('click', () => { words.forEach((o) => o.setAttribute('aria-expanded', o === w)); speak(w.dataset.word); }));
 }
 function viewer(btn) {
-  const base = $('img', btn), dir = base.getAttribute('src').replace(/[^/]+$/, ''), list = [btn.dataset.view, ...btn.dataset.more.split(' ').filter(Boolean)]; let i = 0;
-  const pic = make('img'), cap = make('p'), nr = make('span');
-  const set = () => { pic.src = `${dir}${list[i]}-1290.webp`; pic.alt = i ? '' : base.alt; cap.textContent = base.alt; nr.textContent = list.length > 1 ? `${i + 1} / ${list.length}` : ''; };
-  const close = make('button', { type: 'button', textContent: U.close }), nav = make('div', { className: 'bar' }, cap);
-  if (list.length > 1) nav.append(make('button', { type: 'button', textContent: U.nextP, onclick: () => { i = (i + 1) % list.length; set(); } }));
-  const d = make('dialog', { className: 'viewer' }, make('div', { className: 'bar' }, nr, close), pic, nav); d.setAttribute('aria-label', base.alt);
-  close.onclick = () => d.close(); d.onclose = () => d.remove(); pic.onclick = () => d.close();
-  document.body.append(d); set(); d.showModal();
+  const dir = $('img', btn).getAttribute('src').replace(/[^/]+$/, ''), list = btn.dataset.view.split(' '), alts = btn.dataset.alts.split('|'); let i = 0;
+  const pic = make('img'), cap = make('p'), nr = make('span'), close = make('button', { type: 'button', textContent: U.close }), nav = make('div', { className: 'bar' }, cap);
+  cap.setAttribute('aria-live', 'polite');
+  const set = (n) => { i = (n + list.length) % list.length; pic.src = `${dir}${list[i]}-1290.webp`; pic.alt = ''; cap.textContent = alts[i]; nr.textContent = list.length > 1 ? `${i + 1} / ${list.length}` : ''; };
+  if (list.length > 1) nav.append(make('div', { className: 'turn' }, make('button', { type: 'button', textContent: U.prev, onclick: () => set(i - 1) }), make('button', { type: 'button', textContent: U.nextP, onclick: () => set(i + 1) })));
+  const d = make('dialog', { className: 'viewer' }, make('div', { className: 'bar' }, nr, close), pic, nav); d.setAttribute('aria-label', alts[0]);
+  close.onclick = () => d.close(); d.onclose = () => d.remove();
+  d.onkeydown = (e) => { if (list.length > 1 && /^Arrow(Left|Right)$/.test(e.key)) set(i + (e.key === 'ArrowRight' ? 1 : -1)); };
+  let from = 0, swiped = 0; pic.draggable = false; pic.onpointerdown = (e) => { from = e.clientX; }; pic.onpointerup = (e) => { const by = e.clientX - from; if (list.length > 1 && Math.abs(by) > 40) { swiped = Date.now(); set(i + (by < 0 ? 1 : -1)); } };
+  pic.onclick = () => { if (Date.now() - swiped > 400) d.close(); };
+  document.body.append(d); set(0); d.showModal();
 }
 
 /* ---------- Copying, WhatsApp ---------- */
@@ -227,7 +230,7 @@ function wayPart(root, signal) {
   const LEGS = { 'bkk-taxi': ['bkk-taxi'], 'bkk-train': ['arl', 'bts', 'walk'], 'dmk-taxi': ['dmk-taxi'], 'dmk-train': ['dmk-bus', 'bts-north', 'bts', 'walk'] }, MIN = { 'bkk-taxi': 30, 'bkk-train': 90, 'dmk-taxi': 65, 'dmk-train': 105 };
   const pick = (n) => $(`[name=${n}]:checked`, root).value, mover = $('.mover', map), t = $('#land', root), say = $('[data-land]', root); let raf = 0;
   const key = () => `${pick('port')}-${pick('mode')}`;
-  const time = () => { const [h, m] = (t.value || '14:00').split(':').map(Number), at = h * 60 + m, end = (at + 60 + MIN[key()]) % 1440, ready = (at + 60) % 1440, late = pick('mode') === 'train' && (ready > 1410 || ready < 330); say.textContent = late ? U.land.late : fill(U.land[pick('mode')], { a: new Date(2020, 0, 1, 0, Math.round(end / 5) * 5).toLocaleTimeString(lang === 'th' ? 'th-TH' : [], { hour: 'numeric', minute: '2-digit' }) }); };
+  const time = () => { const [h, m] = (t.value || '14:00').split(':').map(Number), at = h * 60 + m, end = (at + 60 + MIN[key()]) % 1440, ready = (at + 60) % 1440, late = pick('mode') === 'train' && (ready > 1410 || ready < 330); say.textContent = (late ? U.land.late : fill(U.land[pick('mode')], { a: new Date(2020, 0, 1, 0, Math.round(end / 5) * 5).toLocaleTimeString(lang === 'th' ? 'th-TH' : [], { hour: 'numeric', minute: '2-digit' }) })) + (end >= 1380 || end < 360 ? ` ${U.land.desk}` : ''); };
   const set = () => {
     const k = key(), legs = LEGS[k].map((l) => $(`[data-line="${l}"]`, map));
     $$('[data-route]', root).forEach((r) => { r.hidden = r.dataset.route !== k; }); $$('.lines path', map).forEach((p) => p.classList.toggle('on', legs.includes(p)));

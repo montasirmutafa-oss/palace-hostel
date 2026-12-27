@@ -4,8 +4,8 @@
  */
 var ROOMS = ['dorm', 'twin', 'double', 'triple'];
 var NAMES = {
-  en: { dorm: 'Bunk in a shared room', twin: 'Twin room', double: 'Double room', triple: 'Double with extra bed' },
-  th: { dorm: 'เตียงสองชั้นในห้องรวม', twin: 'ห้องเตียงคู่', double: 'ห้องเตียงใหญ่', triple: 'ห้องเตียงใหญ่ + ที่นอนเสริม' }
+  en: { dorm: 'Bunk in a shared room', twin: 'Twin room', double: 'Double room', triple: 'Triple room' },
+  th: { dorm: 'เตียงสองชั้นในห้องรวม', twin: 'ห้องเตียงคู่', double: 'ห้องเตียงใหญ่', triple: 'ห้องสำหรับ 3 คน' }
 };
 var ROOM_HEAD = ['Room', 'Name', 'How many', 'Sleeps', 'Price per night', '% off from 7 nights', '% off from 30 nights', '% off from 180 nights'];
 var BOOK_HEAD = ['Number', 'Made', 'Status', 'Arrive', 'Leave', 'Nights', 'Room', 'How many', 'Guests', 'Total', 'Name', 'Email', 'WhatsApp', 'For', 'Hospital', 'Company', 'Arrival', 'Note', 'Language'];
