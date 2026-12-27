@@ -44,6 +44,7 @@ export default {
   age: ['You must be 18 or older to check in', 'ผู้เช็กอินต้องมีอายุ 18 ปีขึ้นไป'],
   pets: ['Sorry, neither is allowed', 'ขออภัย ไม่อนุญาตทั้งสองอย่าง'],
   pickup: ['Around 700 baht. Ask us before you fly.', 'ราว 700 บาท แจ้งเราก่อนขึ้นเครื่อง'],
-  payment: null,     // how guests pay you
+  // How guests pay. Never put bank numbers or the QR code here: these files are public.
+  payment: ['Thai QR (PromptPay) or bank transfer. Message us on WhatsApp for the details.', 'สแกนจ่ายด้วย Thai QR (พร้อมเพย์) หรือโอนเงินผ่านธนาคาร สอบถามรายละเอียดได้ทาง WhatsApp'],
   cancel: ['Free until 2 days before you arrive. Later than that, message us.', 'ยกเลิกฟรีจนถึง 2 วันก่อนเข้าพัก หลังจากนั้นโปรดส่งข้อความหาเรา'],
 };
