@@ -24,7 +24,8 @@ if (!hosted) {
   const paths = Object.keys(pages).map((f) => f.replace('.html', '')).filter((f) => f !== 'index');
   rmSync('dist', { recursive: true, force: true }); mkdirSync('dist');
   for (const f of [...Object.keys(pages), '404.html', 'robots.txt', 'sitemap.xml', 'css', 'js', 'fonts', 'images', 'th', 'admin']) if (existsSync(f)) cpSync(f, `dist/${f}`, { recursive: true });
-  writeFileSync('dist/_routes.json', JSON.stringify({ version: 1, include: ['/', '/th/', ...paths.flatMap((f) => [`/${f}`, `/th/${f}`]), '/admin', '/admin/*', '/images/u-*'], exclude: ['/admin/panel.css', '/admin/panel.js'] }, null, 1));
+  cpSync('sender/Code.gs', 'dist/admin/sender.txt'); // the panel shows it, ready to copy
+  writeFileSync('dist/_routes.json', JSON.stringify({ version: 1, include: ['/', '/th/', ...paths.flatMap((f) => [`/${f}`, `/th/${f}`]), '/admin', '/admin/*', '/api/book', '/images/u-*'], exclude: ['/admin/panel.css', '/admin/panel.js'] }, null, 1));
   console.log(`Built ${Object.keys(pages).length} pages in English and Thai.${config.url ? '' : ' Tip: set url in src/config.mjs before you put the site online.'}`);
 } else {
   if (existsSync(hosted)) rmSync(hosted, { recursive: true }); mkdirSync(hosted, { recursive: true });
@@ -39,7 +40,7 @@ if (!hosted) {
 <link rel="stylesheet" href="css/site.css"><script>document.documentElement.classList.add('js')</script></head>
 <body><div id="app">${link(nav(T.en, 'index.html') + `<main id="main">${p.body}</main>` + foot(T.en, config), 'en')}</div>
 ${tpl}
-<script>window.PHwords=${json({ en: ui(T.en), th: ui(T.th) })};window.PH={config:${json(publicConfig(config))},ui:window.PHwords.en,lang:'en',hosted:true}</script>
+<script>window.PHwords=${json({ en: ui(T.en), th: ui(T.th) })};window.PH={config:${json({ ...publicConfig(config), bookingSystem: '' })},ui:window.PHwords.en,lang:'en',hosted:true}</script>
 <script>${HOST()}</script><script src="js/map.js"></script><script src="js/site.js"></script></body></html>`);
   console.log('Built the preview in ' + hosted);
 }

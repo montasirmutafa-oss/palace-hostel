@@ -106,7 +106,7 @@ function merge(data) {
   return { ...config, ...v.contact, ...Object.fromEntries(FACTS.map(([k]) => [k, own(data.facts, k) ? pair(v.facts[k]) : v.facts[k]])), hospitals: v.hospitals.map(esc),
     rooms: Object.fromEntries(Object.entries(config.rooms).map(([k, r]) => [k, { ...r, price: v.rooms[k].price, ...(v.rooms[k].closed && { closed: true }) }])) };
 }
-function talk(lang, data) {
+export function talk(lang, data) {
   const i = lang === 'th' ? 1 : 0, pick = (en, th) => (own(data.words, en) && data.words[en][i]) || null, t = (en, th) => { const v = pick(en); return v ? esc(v) : i ? th : en; };
   t.raw = (en, th) => pick(en) || (i ? th : en);
   t.photos = Object.fromEntries(Object.entries(data.photos || {}).map(([k, p]) => [k, { ...p, en: esc(p.en), th: esc(p.th) }]));

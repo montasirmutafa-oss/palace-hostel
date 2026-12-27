@@ -16,9 +16,9 @@ A bilingual website (English and Thai) that tells the story of a week in Bangkok
 
 ## The admin panel
 
-The panel is at `/admin/` on the website. Only people with an account can open it. They can change prices, mark a room as full, change photos, house information, contact details and any text in English or Thai. Each change is on the website straight away, and **History** can undo it.
+The panel is at `/admin/` on the website. Only people with an account can open it. They can see and confirm bookings, change prices, mark a room as full, change photos, house information, contact details and any text in English or Thai. Each change is on the website straight away, and **History** can undo it.
 
-- An **owner** can also add and remove people. A new person gets a link that works once, for 7 days, and chooses their own password.
+- An **owner** can also add and remove people, and connect the Gmail that sends the letters. A new person gets a link that works once, for 7 days, and chooses their own password.
 - To make a link for a new owner without the panel, for example when every owner has lost their password, use `tools/owner-link.mjs`. The steps are at the top of that file.
 - Changes made in the panel are kept in a Cloudflare database, not in these files. They stay on the website after `node build.mjs` and a new upload. Where both changed the same thing, the panel wins.
 - If the database can't be reached, visitors see the pages as they were built.
@@ -27,6 +27,7 @@ The panel is at `/admin/` on the website. Only people with an account can open i
 | --- | --- |
 | What can be changed, and the checks | `server/content.mjs` |
 | Signing in, saving, history, people | `server/admin.mjs` |
+| Bookings, and sending the letters | `server/book.mjs`, `server/letter.mjs`, `sender/` |
 | Putting the changes onto each page | `functions/_middleware.js` |
 | The panel's own page | `admin/` |
 | The database | `server/schema.sql`, `wrangler.toml` |
@@ -47,13 +48,20 @@ Edit the file, then run `node build.mjs` in this folder. You need [Node.js](http
 | Photos of places | `images/places/`, with the photographer and licence in `src/photos.json` |
 | Colours and layout | `css/site.css` |
 | Drawings | `src/art.mjs` |
+| Countries and their phone codes | `src/countries.json` |
 
 The prices in `src/config.mjs` are the full prices, before any sale, from the hostel's Booking.com page. A price of `null` shows "Ask us for the price". There is no discount for longer stays; `longStay` can add one.
 
 ## Bookings
 
-- **Without the booking system:** the letter opens, and one button puts the booking in WhatsApp, written out and addressed to the hostel. The guest presses send. Other buttons put the letter in their own WhatsApp and email. Nothing is sent by itself.
-- **With the booking system:** bookings are saved in your Google Sheet, checked for free rooms, and the letter is emailed automatically. WhatsApp letters are automatic too once part 3 of the guide is done. Follow `booking-system/SETUP.md`. It takes about 20 minutes and is free.
+1. The guest confirms on the website. The booking is checked and saved, and shows in the admin panel under **Bookings**.
+2. The thank-you letter opens on the screen. It also goes to the guest's email, and the hostel gets an email about the booking. This needs the hostel's Gmail to be connected once: see [sender/README.md](sender/README.md).
+3. Someone at the hostel presses **Confirm** in the panel. The guest gets a second letter by email, with a calendar file. **Send the letter on WhatsApp** opens a chat with the guest, with the letter written out.
+
+- **WhatsApp is one press, not automatic.** WhatsApp lets a business write first only through its paid service. The guest's own button puts the booking and the letter in a chat with the hostel.
+- **If the email isn't connected, or fails,** the guest is asked to send the booking on WhatsApp, so none is missed.
+- **Bookings from other sites aren't here.** The panel doesn't know about Booking.com or Agoda, so check those before you confirm.
+- The rules, the price and the limits against misuse are in `server/book.mjs`. What the letters say is in `server/letter.mjs`.
 
 ## Putting it online
 
@@ -63,4 +71,4 @@ The site is on Cloudflare Pages. Run `node build.mjs`, which also gathers the fi
 npx wrangler pages deploy --branch main
 ```
 
-GitHub does not update the website by itself. If the site moves to another address, change `url` in `src/config.mjs` first. The website also works on any other web host if you upload `dist/`, but the admin panel needs Cloudflare.
+GitHub does not update the website by itself. If the site moves to another address, change `url` in `src/config.mjs` first. The website also works on any other web host if you upload `dist/`, but the admin panel and saved bookings need Cloudflare. After a change to `server/schema.sql`, also run `npx wrangler d1 execute palace-hostel --remote --file server/schema.sql`.

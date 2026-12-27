@@ -3,19 +3,11 @@
 // Passwords: the browser turns a password into a key with 600,000 rounds of PBKDF2 and sends the key.
 // Only a hash of that key is stored, so nobody can read a password here, or sign in with what is stored.
 import { clean, forms, changes, Bad } from './content.mjs';
+import { DAY, sha, random, equal, mac, Stop, stop, send, limit, secretOf } from './tools.mjs';
+import { desk, deskOwner, waiting } from './book.mjs';
 
 export const ROUNDS = 600000;
-const DAY = 864e5, WEEK = 7 * DAY, COOKIE = '__Host-palace';
-const enc = new TextEncoder();
-const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
-const sha = async (s) => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
-const random = (n = 32) => hex(crypto.getRandomValues(new Uint8Array(n)));
-const equal = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
-const mac = async (secret, s) => hex(await crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), enc.encode(s)));
-
-class Stop extends Error { constructor(status, message, more) { super(message); this.status = status; this.more = more; } }
-const stop = (status, message, more) => { throw new Stop(status, message, more); };
-const send = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...headers } });
+const WEEK = 7 * DAY, COOKIE = '__Host-palace';
 const cookie = (v, age) => `${COOKIE}=${v}; Path=/; Max-Age=${age}; HttpOnly; Secure; SameSite=Strict`;
 
 const text = (v, max, message) => { const s = typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim() : ''; if (!s || s.length > max) stop(400, message); return s; };
@@ -24,12 +16,6 @@ const keyOf = (v) => /^[0-9a-f]{64}$/.test(v) ? v : stop(400, 'Something went wr
 const saltOf = (v) => /^[0-9a-f]{32}$/.test(v) ? v : stop(400, 'Something went wrong with the password. Reload the page and try again.');
 const tokenOf = (v) => /^[0-9a-f]{64}$/.test(v) ? v : stop(404, 'This link isn’t right. Copy the whole link and open it again.');
 
-/* No more than `max` tries in 15 minutes. The address is stored only as a hash, for a day at most. */
-async function limit(db, secret, name, max) {
-  const who = await mac(secret, name), now = Date.now(), { n } = await db.prepare('SELECT count(*) AS n FROM tries WHERE who = ? AND at > ?').bind(who, now - 9e5).first();
-  if (n >= max) stop(429, 'Too many tries. Please wait 15 minutes and try again.');
-  return () => db.batch([db.prepare('INSERT INTO tries VALUES (?, ?)').bind(who, now), db.prepare('DELETE FROM tries WHERE at < ?').bind(now - DAY)]);
-}
 const session = async (db, person) => { const token = random(), now = Date.now(); await db.batch([db.prepare('DELETE FROM sessions WHERE ends < ?').bind(now), db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').bind(await sha(token), person, now + WEEK), db.prepare('UPDATE people SET seen = ? WHERE id = ?').bind(now, person)]); return cookie(token, WEEK / 1000); };
 async function whoIs(request, db) {
   const m = new RegExp(`(?:^|;\\s*)${COOKIE}=([0-9a-f]{64})(?:;|$)`).exec(request.headers.get('cookie') || ''); if (!m) return null;
@@ -86,7 +72,8 @@ const picture = (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? 'image/
 const inside = {
   async logout({ db, me }) { await db.prepare('DELETE FROM sessions WHERE hash = ?').bind(me.session).run(); return send({ ok: true }, 200, { 'set-cookie': cookie('', 0) }); },
   async everywhere({ db, me }) { await db.prepare('DELETE FROM sessions WHERE person = ? AND hash <> ?').bind(me.id, me.session).run(); return { ok: true }; },
-  async site({ db }) { const s = await siteNow(db); return { version: s.version, ...forms(s.data) }; },
+  async site({ db }) { const s = await siteNow(db); return { version: s.version, waiting: await waiting(db), ...forms(s.data) }; },
+  ...desk,
   async save({ db, me, body }) {
     const was = await siteNow(db); if (body.version !== was.version) stop(409, 'Someone else saved a change just now. Reload the page to see it, then make yours again.');
     const data = clean(body.now, was.data), what = changes(was.data, data); if (!what.length) stop(400, 'Nothing has changed yet.');
@@ -117,13 +104,14 @@ const inside = {
 const lastOwner = async (db, id) => !(await db.prepare("SELECT 1 FROM people WHERE role = 'owner' AND id <> ?").bind(id).first());
 const person = async (db, id) => (Number.isInteger(id) && await db.prepare('SELECT * FROM people WHERE id = ?').bind(id).first()) || stop(404, 'That person isn’t on the list any more.');
 const owner = {
+  ...deskOwner,
   async people({ db }) { const [p, l] = await db.batch([db.prepare('SELECT id, name, login, role, seen FROM people ORDER BY id'), db.prepare('SELECT name, role, ends FROM links WHERE person IS NULL AND ends > ? ORDER BY ends').bind(Date.now())]); return { people: p.results, waiting: l.results }; },
   async invite({ db, body, origin }) { const name = text(body.name, 60, 'Please type the person’s name.'), role = ['owner', 'staff'].includes(body.role) ? body.role : stop(400, 'Choose what this person can do.'); return { link: await linkFor(db, origin, { name, role }), name }; },
   async reset({ db, body, origin }) { const p = await person(db, body.id); return { link: await linkFor(db, origin, { name: p.name, person: p.id }), name: p.name }; },
   async role({ db, body }) { const p = await person(db, body.id), role = ['owner', 'staff'].includes(body.role) ? body.role : stop(400, 'Choose what this person can do.'); if (p.role === 'owner' && role === 'staff' && await lastOwner(db, p.id)) stop(400, 'There must be at least one owner.'); await db.prepare('UPDATE people SET role = ? WHERE id = ?').bind(role, p.id).run(); return { ok: true }; },
   async remove({ db, me, body }) { const p = await person(db, body.id); if (p.id === me.id) stop(400, 'You can’t remove yourself. Another owner can do it.'); await db.batch([db.prepare('DELETE FROM sessions WHERE person = ?').bind(p.id), db.prepare('DELETE FROM links WHERE person = ?').bind(p.id), db.prepare('DELETE FROM people WHERE id = ?').bind(p.id)]); return { ok: true }; },
 };
-const READ = new Set(['site', 'history', 'people', 'me']);
+const READ = new Set(['site', 'history', 'people', 'me', 'bookings', 'sender']);
 
 export async function admin({ request, env }, url) {
   const name = url.pathname.slice('/admin/api/'.length), db = env.DB;
@@ -139,7 +127,7 @@ export async function admin({ request, env }, url) {
     if (theirs && me.role !== 'owner') stop(403, 'Only an owner can do this.');
     const run = job || mine || theirs || stop(404, 'Not found.');
     const body = read || name === 'photo' ? {} : await request.json().catch(() => stop(400, 'Something went wrong. Please try again.')); if (!body || typeof body !== 'object') stop(400, 'Something went wrong. Please try again.');
-    const secret = job || name === 'password' ? (await db.prepare("SELECT v FROM keep WHERE k = 'secret'").first()).v : '';
+    const secret = await secretOf(db);
     const out = await run({ request, env, db, me, body, secret, origin: url.origin, ip: request.headers.get('cf-connecting-ip') || 'local' });
     return out instanceof Response ? out : send(out);
   } catch (e) {

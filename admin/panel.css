@@ -22,7 +22,7 @@ p{margin:0;text-wrap:pretty}button,input,select,textarea{font:inherit;color:inhe
 .week{display:grid;grid-template-columns:repeat(7,1fr);height:5px}
 .week b:nth-child(1){background:#1c7a5f}.week b:nth-child(2){background:#f8bd1c}.week b:nth-child(3){background:#f2809f}.week b:nth-child(4){background:#35832a}.week b:nth-child(5){background:#f28322}.week b:nth-child(6){background:#7cc8ec}.week b:nth-child(7){background:#4a2079}
 .tabs{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);display:flex;gap:.25rem;overflow-x:auto;padding:.4rem max(1rem,(100% - 62rem)/2);scrollbar-width:thin}
-.tabs button{flex:none;min-height:2.75rem;padding:0 .95rem;border:0;border-radius:.45rem;background:none;cursor:pointer;font-weight:500}
+.tabs button{flex:none;min-height:2.75rem;padding:0 .7rem;border:0;border-radius:.45rem;background:none;cursor:pointer;font-weight:500}
 .tabs button:hover{background:var(--wash)}.tabs button[aria-current]{background:var(--green);color:#fff}
 main{padding-top:2rem}main:focus{outline:0}
 .intro{max-width:42rem;margin:.5rem 0 1.75rem;color:var(--soft)}
@@ -58,6 +58,10 @@ details>summary{min-height:2.75rem;display:flex;align-items:center;cursor:pointe
 .shot.new img{outline:3px solid var(--green);outline-offset:2px}
 .set>.shots{margin-top:1rem}
 .first{font-weight:600;color:var(--green)}
+/* Bookings and letters */
+.big{font-size:1.4rem}.booked h2{font-size:1.2rem}.wait-us{padding-left:1rem;box-shadow:inset 4px 0 0 var(--gold)}.stay{font-weight:600}
+dl{margin:0;display:grid;gap:.35rem 1.5rem}dl>div{display:grid;grid-template-columns:7rem 1fr}dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}@media (min-width:44rem){dl{grid-template-columns:1fr 1fr}}
+.steps{margin:0;padding-left:1.4rem;max-width:42rem}.steps>li{margin-bottom:1.25rem}.steps li>*+*,.steps form>*+*{margin-top:.75rem}dd a,.steps a{color:inherit}.steps .code{margin-top:.75rem;font:400 .85rem/1.45 ui-monospace,monospace;max-height:12rem;white-space:pre;overflow:auto}
 /* People */
 .person{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;align-items:center;justify-content:space-between;padding:1rem 0;border-top:1px solid var(--line)}
 .gift{margin:1.5rem 0;padding:1.25rem;border:2px solid var(--green);border-radius:.5rem;background:var(--wash)}.gift>*+*{margin-top:.75rem}.gift input{font-size:.95rem}

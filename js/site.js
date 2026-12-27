@@ -31,14 +31,12 @@ const nightText = (n) => count(n, U.night, U.nights), guestText = (n) => count(n
 /* The booking being made. Kept for this visit only, so a reload loses nothing. */
 const draft = Object.assign({ in: '', out: '', guests: 1, room: '', why: 'holiday', hospital: '', company: '', name: '', email: '', wa: '', flight: '', note: '', cc: '', step: 0 }, store.get('ph-draft'));
 const keep = () => store.set('ph-draft', draft);
-let live = null; // prices and free rooms from the booking system, when it is connected
 
 const unitsFor = (room, guests) => room === 'dorm' ? guests : Math.ceil(guests / C.rooms[room].sleeps);
 function quote(room, guests, nights) {
-  const r = live?.rooms?.[room], units = unitsFor(room, guests), price = r?.price || C.rooms[room].price || 0;
-  const steps = r?.longStay || C.longStay, off = (steps.find(([n]) => nights >= n) || [0, 0])[1];
+  const units = unitsFor(room, guests), price = C.rooms[room].price || 0, off = (C.longStay.find(([n]) => nights >= n) || [0, 0])[1];
   const each = Math.round(price * (1 - off / 100));
-  return { units, price, ask: !price, off, each, total: each * units * nights, real: r ? r.price > 0 : C.pricesAreReal, left: r ? r.left : C.rooms[room].closed ? 0 : null, closed: !r && !!C.rooms[room].closed };
+  return { units, price, ask: !price, off, each, total: each * units * nights, real: C.pricesAreReal, closed: !!C.rooms[room].closed };
 }
 const priceLines = (el, q, room, nights) => { if (q.ask) return el.replaceChildren(U.askPrice); el.replaceChildren(`${fill(U.aNight, { p: baht(q.each) })} ${room === 'dorm' ? U.bed : U.room}`); if (nights) el.append(make('br'), fill(U.total, { p: baht(q.total) })); if (q.off) el.append(make('small', { textContent: fill(U.off, { n: q.off }) })); if (!q.real) el.append(make('small', { textContent: U.example })); };
 
@@ -196,7 +194,7 @@ function nightsPart(root, signal) {
 }
 function roomsPart(root) {
   const doors = $$('[data-door]', root);
-  if (doors.length) { const open = (d) => d.classList.add('open'); if (calm || !window.IntersectionObserver) doors.forEach(open); else { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { setTimeout(open, 250, e.target); io.unobserve(e.target); } }), { threshold: .55 }); doors.forEach((d) => io.observe(d)); } }
+  if (doors.length) { const open = (d) => d.classList.add('open'); if (calm || !window.IntersectionObserver) doors.forEach(open); else { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { setTimeout(open, 120, e.target); io.unobserve(e.target); } }), { threshold: .3 }); doors.forEach((d) => io.observe(d)); } }
   $$('[data-price]', root).forEach((p) => { const q = quote(p.dataset.price, 1, 1); priceLines(p, q, p.dataset.price, 0); if (q.closed) p.append(make('small', { textContent: U.closed })); });
   $$('[data-room]', root).forEach((b) => b.addEventListener('click', () => { Object.assign(draft, { room: b.dataset.room, step: 0 }); keep(); go('book.html'); }));
   $$('[data-view]', root).forEach((b) => b.addEventListener('click', () => viewer(b)));
@@ -225,7 +223,7 @@ async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* older browsers */ }
   const t = make('textarea', { value: text }); t.style.cssText = 'position:fixed;opacity:0'; (document.querySelector('dialog[open]') || document.body).append(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { /* refused */ } t.remove(); return ok;
 }
-const post = async (body) => { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000); try { const r = await fetch(C.bookingSystem, { method: 'POST', body: JSON.stringify(body), signal: ctl.signal }); return await r.json(); } finally { clearTimeout(t); } };
+const post = async (body) => { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000); try { const r = await fetch(C.bookingSystem, { method: 'POST', headers: { 'content-type': 'application/json', 'x-palace': '1' }, body: JSON.stringify(body), signal: ctl.signal }); return await r.json(); } finally { clearTimeout(t); } };
 
 /* ---------- The way here ---------- */
 function wayPart(root, signal) {
@@ -258,7 +256,7 @@ function askPart(root) {
   const f = $('[data-ask]', root); if (!f) return;
   const kind = f.dataset.ask, v = (id) => $('#' + id, f)?.value.trim() || '', err = $('.err', f), ok = $('.ok', f);
   /* what someone has typed survives a reload */
-  const saved = 'ph-ask-' + kind, fields = $$('input:not(#a-site),select', f), had = store.get(saved) || {};
+  const saved = 'ph-ask-' + kind, fields = $$('input,select', f), had = store.get(saved) || {};
   fields.forEach((e) => { if (e.id in had) { if (/checkbox|radio/.test(e.type)) e.checked = had[e.id]; else e.value = had[e.id]; } });
   f.addEventListener('input', () => store.set(saved, Object.fromEntries(fields.map((e) => [e.id, /checkbox|radio/.test(e.type) ? e.checked : e.value]))));
   const plan = () => { const p = +v('g-people'), b = Math.min(p, +v('g-bunks')), tw = Math.ceil((p - b) / 2); return { p, b, tw, n: +v('g-nights'), text: [b && fill(U.planBunks, { n: b }), tw && (tw === 1 ? U.planTwin : fill(U.planTwins, { n: tw }))].filter(Boolean).join(U.and) }; };
@@ -275,9 +273,8 @@ function askPart(root) {
     return [U.ask, ...rows.concat([[U.nameL, v('a-name')], [U.contactL, v('a-contact')]]).filter((r) => typeof r === 'string' || r[1]).map((r) => typeof r === 'string' ? r : `${r[0]}: ${r[1]}`)].join('\n');
   };
   const valid = () => { for (const [id, m] of [['a-name', U.e.name], ['a-contact', U.e.contact]]) { const el = $('#' + id, f), bad = !el.value.trim(); el.setAttribute('aria-invalid', bad); if (bad) { err.textContent = m; el.focus(); return false; } } err.textContent = ''; return true; };
-  f.addEventListener('submit', async (e) => {
+  f.addEventListener('submit', (e) => {
     e.preventDefault(); ok.textContent = ''; if (!valid()) return;
-    if (C.bookingSystem) { const b = $('[type=submit]', f); b.setAttribute('aria-disabled', true); try { const r = await post({ type: 'enquiry', kind, text: text(), name: v('a-name'), contact: v('a-contact'), site: v('a-site') }); if (!r.ok) throw r; ok.textContent = U.sent; } catch { openLink(wa(C.whatsapp, text())); ok.textContent = U.opened; } b.removeAttribute('aria-disabled'); return; }
     openLink(wa(C.whatsapp, text())); ok.textContent = U.opened;
   });
   $('[data-copy-ask]', f).addEventListener('click', async () => { if (valid()) ok.textContent = await copy(text()) ? U.copied : U.noCopy; });
@@ -317,7 +314,7 @@ const decode = (s) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s
 const cardData = (b) => encode({ n: b.name, a: b.in, z: b.out, r: b.room, g: b.guests, f: b.ref });
 const siteUrl = () => C.url ? `${C.url}/${lang === 'th' ? 'th/' : ''}` : hosted || !/^https/.test(location.protocol) ? '' : location.href.split(/[?#]/)[0].replace(/[^/]*$/, '');
 const cardUrl = (b) => siteUrl() ? `${siteUrl()}card.html#b=${cardData(b)}` : '';
-const bookingText = (b) => { const n = nightsOf(b.in, b.out), q = quote(b.room, b.guests, n); return [U.hello, `${U.refL}: ${b.ref}`, `${U.arrive}: ${show(b.in)}`, `${U.leave}: ${show(b.out)} (${nightText(n)})`, `${U.sleeping}: ${U.rooms[b.room]}${q.units > 1 ? ` x ${q.units}` : ''}`, `${U.guestsL}: ${b.guests}`, q.real && !q.ask && `${U.totalL}: ${baht(q.total)}`, `${U.nameL}: ${b.name}`, b.email && `${U.emailL}: ${b.email}`, b.wa && `${U.waL}: ${b.wa.replace(/^(\d)/, '+$1')}`, b.why === 'treatment' && `${U.hospitalL}: ${b.hospital || U.undecided}`, b.why === 'work' && b.company && `${U.companyL}: ${b.company}`, b.flight && `${U.flightL}: ${b.flight}`, b.note && `${U.noteL}: ${b.note}`].filter(Boolean).join('\n'); };
+const bookingText = (b) => { const n = nightsOf(b.in, b.out), q = quote(b.room, b.guests, n); return [U.hello, `${U.refL}: ${b.ref}`, `${U.arrive}: ${show(b.in)}`, `${U.leave}: ${show(b.out)} (${nightText(n)})`, `${U.sleeping}: ${U.rooms[b.room]}${q.units > 1 ? ` x ${q.units}` : ''}`, `${U.guestsL}: ${b.guests}`, q.real && !q.ask && `${U.totalL}: ${baht(q.total)}`, `${U.nameL}: ${b.name}`, b.email && `${U.emailL}: ${b.email}`, b.wa && `${U.waL}: ${b.wa.replace(/^(\d)/, '+$1')}`, b.why === 'treatment' && `${U.hospitalL}: ${b.hospital || U.undecided}`, b.why === 'work' && b.company && `${U.companyL}: ${b.company}`, b.flight && `${U.flightL}: ${b.flight}`, b.note && `${U.noteL}: ${b.note}`, cardUrl(b) && `${U.card.view} ${cardUrl(b)}`].filter(Boolean).join('\n'); };
 
 function bookPart(root, signal) {
   const f = $('#book', root); if (!f) return;
@@ -329,7 +326,7 @@ function bookPart(root, signal) {
   const TEXT = ['hospital', 'company', 'name', 'email', 'wa', 'flight', 'note'];
   TEXT.forEach((k) => { const el = $('#b-' + k, f); el.value = draft[k]; el.addEventListener('input', () => { draft[k] = el.value; el.removeAttribute('aria-invalid'); keep(); }); });
   const tidyNumber = countryBox($('#b-cc', f), $('#b-wa', f), () => { draft.wa = $('#b-wa', f).value; draft.cc = $('#b-cc', f).value; keep(); });
-  const n = () => Math.max(0, nightsOf(draft.in, draft.out)); next.after(hint); $('[data-how]', f).textContent = C.bookingSystem ? U.how.live : U.how.wa;
+  const n = () => Math.max(0, nightsOf(draft.in, draft.out)); next.after(hint); $('[data-how]', f).textContent = U.how;
   if (draft.hospital || draft.company || draft.flight || draft.note || draft.why !== 'holiday') $('.extras', f).open = true;
 
   const drawCal = () => {
@@ -344,7 +341,6 @@ function bookPart(root, signal) {
       return make('div', { className: 'month' }, cap, make('table', {}, make('thead', {}, head), tb));
     }));
   };
-  const freeText = (q) => !q || q.left === null ? '' : q.closed ? U.closed : q.left < q.units ? U.full : q.left < 5 ? fill(U.left, { n: q.left }) : '';
   const buttons = () => { const s = draft.step || 0; back.hidden = !s; next.textContent = s ? U.confirm : U.seeRooms; next.hidden = s === 1 && !draft.room; hint.hidden = !(s === 1 && !draft.room); };
   const sum = () => {
     const k = n(), q = draft.room && k ? quote(draft.room, draft.guests, k) : null;
@@ -353,11 +349,9 @@ function bookPart(root, signal) {
     const cost = $('[data-sum-cost]', root); if (q) priceLines(cost, q, draft.room, k); else cost.replaceChildren();
     const s = `${draft.in}|${draft.out}`; if (s !== sig) { sig = s; draw(k ? flowersFor(k, dow(draft.in)).days : [], draft.in ? dow(draft.in) : 0); }
     sure.hidden = !draft.room; if (draft.room && k) { $('[data-confirm-room]', f).textContent = `${U.rooms[draft.room]}${q.units > 1 ? ` x ${q.units}` : ''}`; $('[data-confirm-dates]', f).textContent = `${show(draft.in)} – ${show(draft.out)}, ${nightText(k)}, ${guestText(draft.guests)}`; } buttons();
-    $$('[data-pick-price]', f).forEach((e) => { const r = e.dataset.pickPrice, p = quote(r, draft.guests, k || 1), t = freeText(p); e.textContent = [p.ask ? U.askPrice : `${fill(U.aNight, { p: baht(p.each) })} ${r === 'dorm' ? U.bed : U.room}`, t].filter(Boolean).join('. '); e.closest('.pick').classList.toggle('off', p.left !== null && p.left < p.units); });
+    $$('[data-pick-price]', f).forEach((e) => { const r = e.dataset.pickPrice, p = quote(r, draft.guests, k || 1), t = p.closed ? U.closed : ''; e.textContent = [p.ask ? U.askPrice : `${fill(U.aNight, { p: baht(p.each) })} ${r === 'dorm' ? U.bed : U.room}`, t].filter(Boolean).join('. '); e.closest('.pick').classList.toggle('off', p.closed); });
   };
-  const sync = () => { I.value = draft.in; O.value = draft.out; for (const el of [I, O]) el.parentNode.toggleAttribute('data-empty', !el.value); I.min = now; O.min = plus(draft.in || now, 1); $$('[data-nights]', f).forEach((b) => b.setAttribute('aria-pressed', +b.dataset.nights === n())); $('#b-guests', f).textContent = draft.guests; $$('[name=room]', f).forEach((r) => { r.checked = r.value === draft.room; }); $$('[name=why]', f).forEach((r) => { r.checked = r.value === draft.why; }); $$('[data-if]', f).forEach((d) => { d.hidden = d.dataset.if !== draft.why; }); err.textContent = ''; drawCal(); sum(); keep(); free(); };
-  let asked = '';
-  const free = async () => { if (!C.bookingSystem || !n()) return; const k = `${draft.in}|${draft.out}`; if (k === asked) return; asked = k; try { const r = await (await fetch(`${C.bookingSystem}?action=rooms&in=${draft.in}&out=${draft.out}`, { signal })).json(); if (asked === k && r.ok) { live = r; sum(); } } catch { if (asked === k) asked = ''; } };
+  const sync = () => { I.value = draft.in; O.value = draft.out; for (const el of [I, O]) el.parentNode.toggleAttribute('data-empty', !el.value); I.min = now; O.min = plus(draft.in || now, 1); $$('[data-nights]', f).forEach((b) => b.setAttribute('aria-pressed', +b.dataset.nights === n())); $('#b-guests', f).textContent = draft.guests; $$('[name=room]', f).forEach((r) => { r.checked = r.value === draft.room; }); $$('[name=why]', f).forEach((r) => { r.checked = r.value === draft.why; }); $$('[data-if]', f).forEach((d) => { d.hidden = d.dataset.if !== draft.why; }); err.textContent = ''; drawCal(); sum(); keep(); };
   I.addEventListener('change', () => { draft.in = isDate(I.value) ? I.value : ''; if (draft.in && draft.out <= draft.in) draft.out = plus(draft.in, 1); if (draft.in) month = draft.in.slice(0, 7); sync(); });
   O.addEventListener('change', () => { draft.out = isDate(O.value) ? O.value : ''; sync(); });
   /* An iPhone offers today as the leaving day, even when it is too early */
@@ -370,7 +364,7 @@ function bookPart(root, signal) {
   const check = (s) => {
     $$('[aria-invalid]', f).forEach((e) => e.removeAttribute('aria-invalid'));
     if (s === 0) { if (!isDate(draft.in)) return bad(U.e.in, 'b-in'); if (draft.in < now) return bad(U.e.past, 'b-in'); if (!isDate(draft.out) || n() < 1) return bad(U.e.out, 'b-out'); tidyNumber(); const miss = reach(draft.email, draft.wa); return miss ? bad(U.e[miss[0]], 'b-' + miss[1]) : true; }
-    if (s === 1) { if (!C.rooms[draft.room]) return bad(U.e.room); const q = quote(draft.room, draft.guests, n()); return q.left !== null && q.left < q.units ? bad(U.e.full) : draft.name.trim() ? true : bad(U.e.name, 'b-name'); }
+    if (s === 1) { if (!C.rooms[draft.room]) return bad(U.e.room); return C.rooms[draft.room].closed ? bad(U.e.full) : draft.name.trim() ? true : bad(U.e.name, 'b-name'); }
     return true;
   };
   const to = (s, focus = true) => { if (s && !check(0)) s = 0; draft.step = s; keep(); panes.forEach((p, i) => p.classList.toggle('on', i === s)); beads.forEach((b, i) => { b.removeAttribute('aria-current'); if (i === s) b.setAttribute('aria-current', 'step'); b.parentNode.classList.toggle('done', i < s); b.disabled = i > s; }); send.hidden = true; buttons(); if (focus) { $('h2', panes[s]).focus({ preventScroll: true }); const top = $('.book-top', root).offsetTop; if (scrollY > top + 40 || innerWidth < 960) scrollTo({ top: Math.max(0, f.getBoundingClientRect().top + scrollY - 90) }); } };
@@ -383,10 +377,10 @@ function bookPart(root, signal) {
     e.preventDefault(); if (busy || !check(draft.step)) return; err.textContent = ''; if (!draft.step) return to(1);
     if (!C.bookingSystem) { beads[2].setAttribute('aria-current', 'step'); letter(done({ state: hosted ? 'demo' : 'wa' }), { after: leave }); return; }
     busy = true; next.setAttribute('aria-disabled', true); const b = booking();
-    const answer = post({ type: 'booking', lang, ref: b.ref, in: b.in, out: b.out, room: b.room, guests: b.guests, why: b.why, hospital: b.why === 'treatment' ? b.hospital : '', company: b.why === 'work' ? b.company : '', name: b.name, email: b.email, wa: b.wa, flight: b.flight, note: b.note, site: $('#b-site', f).value }).then((r) => { if (!r.ok) throw r; return done({ ref: r.ref, state: r.status === 'Confirmed' ? 'ok' : 'asked', emailed: r.emailed, whatsapped: r.whatsapped }); });
+    const answer = post({ type: 'booking', lang, ref: b.ref, in: b.in, out: b.out, room: b.room, guests: b.guests, why: b.why, hospital: b.why === 'treatment' ? b.hospital : '', company: b.why === 'work' ? b.company : '', name: b.name, email: b.email, wa: b.wa, flight: b.flight, note: b.note, total: quote(b.room, b.guests, nightsOf(b.in, b.out)).total, site: $('#b-site', f).value }).then((r) => { if (!r.ok) throw r; /* until the hostel has been told by email, the guest still has to send the booking on WhatsApp */ return done({ ref: r.ref, state: !r.told ? 'wa' : r.status === 'Confirmed' ? 'ok' : 'asked', emailed: r.emailed }); });
     answer.catch(() => {}); // letter() reports it once the envelope has landed
     try { await letter(b, { wait: answer, after: leave }); }
-    catch (r) { if (r?.error === 'full') { asked = ''; await free(); bad(U.e.full); } else { err.textContent = U.e.net; send.href = wa(C.whatsapp, bookingText(b)); send.hidden = false; } }
+    catch (r) { if (r?.error === 'full') { C.rooms[b.room].closed = true; sum(); bad(U.e.full); } else if (r?.error === 'price') bad(U.e.price); else { err.textContent = U.e.net; send.href = wa(C.whatsapp, bookingText(b)); send.hidden = false; } }
     finally { busy = false; next.removeAttribute('aria-disabled'); }
   });
   sync(); to(Math.min(1, draft.step || 0), false); err.textContent = '';
@@ -443,7 +437,7 @@ const stateText = (b) => {
   const T = U.card; if (b.visitor) return fill(T.see, { day: show(b.in, { weekday: 'long', day: 'numeric', month: 'long' }) }); if (b.state === 'demo') return T.demo; if (b.state === 'wa') return b.opened ? U.opened : T.wait;
   return `${b.state === 'ok' ? T.ok : T.asked} ${sentText(b)}`;
 };
-const sentText = (b) => fill(b.emailed && b.whatsapped ? U.card.toBoth : b.emailed ? U.card.toMail : b.whatsapped ? U.card.toWa : U.card.toNone, { email: b.email });
+const sentText = (b) => b.emailed ? fill(U.card.toMail, { email: b.email }) : b.email ? U.card.toNone : '';
 const cardWords = (b) => { const T = U.card, link = cardUrl(b), status = b.visitor || b.state === 'demo' ? '' : b.state === 'ok' ? T.booked : T.request; return [`${fill(T.title, { name: b.name })} / ขอบคุณ`, 'Palace Hostel, Bangkok', status && `${status}: ${b.ref}`, `${show(b.in)} – ${show(b.out)} (${nightText(nightsOf(b.in, b.out))})`, `${U.rooms[b.room]}, ${guestText(b.guests)}`, '589 Soi Sukhumvit 101 (Punnawithi 17), Bangkok 10260', C.phoneText, link && `${T.view} ${link}`].filter(Boolean).join('\n'); };
 const selfLinks = (b) => { const w = cardWords(b); return { wa: wa(b.wa || '', w), mail: `mailto:${encodeURIComponent(b.email || '').replace('%40', '@')}?subject=${encodeURIComponent(U.card.mail)}&body=${encodeURIComponent(w.replace(/\n/g, '\r\n'))}` }; };
 
@@ -484,10 +478,10 @@ async function letter(b, { wait, after } = {}) {
   $('.skip-it', d).hidden = false; say.textContent = P.here; const drawn = drawCard(cv, b, day);
 
   /* 2. What the letter says next to it */
-  const T = U.card, self = selfLinks(b), list = b.visitor ? [] : [['wa', 'WhatsApp', b.wa && '+' + b.wa, b.whatsapped], ['mail', U.emailL, b.email, b.emailed]].filter((r) => r[2]);
+  const T = U.card, self = selfLinks(b), told = b.state === 'ok' || b.state === 'asked', list = b.visitor ? [] : [['wa', 'WhatsApp', !told && b.wa && '+' + b.wa], ['mail', U.emailL, b.email, b.emailed]].filter((r) => r[2]);
   $('#post-h', d).textContent = fill(P.h[kind()], { name: b.name }); $('[data-say]', d).textContent = kind() === 'wa' && !b.opened ? P.waSay : kind() === 'ok' ? sentText(b) : kind() === 'asked' ? `${P.soon} ${sentText(b)}` : stateText(b); sends.hidden = !list.length;
-  const rows = list.map(([k, name, to, sent]) => { const st = make('span', { className: 'st' }), li = make('li', {}, make('span', { className: 'ic', innerHTML: SIGN[k] }), make('b', { textContent: name }), make('span', { className: 'to', textContent: to }), st); sends.append(li); const live = b.state === 'ok' || b.state === 'asked'; return { li, fly: !live || sent, land() { li.classList.add('in'); if (b.state === 'demo') st.textContent = P.demo; else if (sent) { li.classList.add('sent'); st.textContent = P.sent; } else st.append(make('a', { href: self[k], target: '_blank', rel: 'noopener', textContent: live && k === 'mail' ? P.notSent : P.ready })); } }; });
-  if (b.state === 'wa' && !b.visitor) { const h = $('[data-hostel]', d); $('[data-hostel-row]', d).hidden = false; h.textContent = P.hostel; h.href = wa(C.whatsapp, bookingText(b)); $('[data-keep]', d).classList.add('line'); }
+  const rows = list.map(([k, name, to, sent]) => { const st = make('span', { className: 'st' }), li = make('li', {}, make('span', { className: 'ic', innerHTML: SIGN[k] }), make('b', { textContent: name }), make('span', { className: 'to', textContent: to }), st); sends.append(li); return { li, fly: !told || sent, land() { li.classList.add('in'); if (b.state === 'demo') st.textContent = P.demo; else if (sent) { li.classList.add('sent'); st.textContent = P.sent; } else if (k === 'wa') st.textContent = P.withIt; else st.append(make('a', { href: self[k], target: '_blank', rel: 'noopener', textContent: told ? P.notSent : P.ready })); } }; });
+  if ((b.state === 'wa' || (told && b.wa)) && !b.visitor) { const h = $('[data-hostel]', d); $('[data-hostel-row]', d).hidden = false; h.textContent = told ? P.getWa : P.hostel; h.href = wa(C.whatsapp, bookingText(b)); $('[data-keep]', d).classList.add('line'); }
   await drawn; await pause(550);
 
   /* 3. Turn it over, lift the flap, slide the letter out */

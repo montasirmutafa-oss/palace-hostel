@@ -2,6 +2,7 @@
 // If the panel's database can't be reached, the page that was built with the site is shown instead.
 import { page, pageAt } from '../server/content.mjs';
 import { admin } from '../server/admin.mjs';
+import { book } from '../server/book.mjs';
 
 const SAFE = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' };
 const PANEL = { ...SAFE, 'referrer-policy': 'no-referrer', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY',
@@ -20,6 +21,7 @@ async function changed(env, at) {
 
 export async function onRequest(context) {
   const { request, env, next } = context, url = new URL(request.url), look = request.method === 'GET' || request.method === 'HEAD';
+  if (url.pathname === '/api/book') return book(context, url);
   if (url.pathname.startsWith('/admin/api/')) return admin(context, url);
   if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) { const r = await next(), out = new Response(r.body, r); for (const [k, v] of Object.entries(PANEL)) out.headers.set(k, v); return out; }
 

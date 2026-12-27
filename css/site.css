@@ -191,17 +191,18 @@ form+.small{margin-top:1rem}
 .malai{width:min(100%,30rem);aspect-ratio:4/5;margin-inline:auto}
 .ask{margin-top:1.5rem}
 
-/* Rooms behind teak doors */
+/* Rooms behind the windows of a Thai palace: dark lacquer and gold */
 .doors{display:grid;gap:3rem 2.5rem}
 @media (min-width:48rem){.doors{grid-template-columns:1fr 1fr}}
 .room{background:none!important;color:inherit;display:flex;flex-direction:column}
-.door{position:relative;aspect-ratio:4/3;overflow:hidden;border:10px solid #5f2c14;border-bottom-width:6px;border-radius:.3rem .3rem 0 0;background:#1d1238;perspective:70rem}
+.door{position:relative;aspect-ratio:4/3;overflow:hidden;border:solid #1d1238;border-width:9px 9px 0;border-radius:.35rem .35rem 0 0;background:#1d1238;box-shadow:inset 0 0 0 2px #ffce45;perspective:70rem}
+.door::after{content:'';position:absolute;inset:0;pointer-events:none;background:url(../images/window-top.svg) 0 0/100% 21% no-repeat;box-shadow:inset 0 0 0 2px #ffce45}
+.sill{height:1.35rem;margin:0 -.45rem;border-radius:0 0 .3rem .3rem;background:#1d1238 url(../images/window-sill.svg) 50% 0/1.35rem 1.35rem}
 .photo{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:zoom-in}
 .photo img{width:100%;height:100%;object-fit:cover}
-.leaf{display:none;position:absolute;top:0;bottom:0;width:50%;background:#93491f;box-shadow:inset 0 0 0 3px #5f2c14;transition:transform 1.3s cubic-bezier(.6,.05,.2,1);pointer-events:none}
-.leaf::before{content:'';position:absolute;inset:9% 16%;border-radius:50%;border:5px solid #ffce45;box-shadow:0 0 0 5px #5f2c14,inset 0 0 0 5px #5f2c14;background:#c4201d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg fill='%23ffce45'%3E%3Cpath d='M30 6l7 17 17 7-17 7-7 17-7-17-17-7 17-7z'/%3E%3C/g%3E%3Ccircle cx='30' cy='30' r='6' fill='%23c4201d'/%3E%3Cg fill='%23ffce45' opacity='.55'%3E%3Ccircle r='5'/%3E%3Ccircle cx='60' r='5'/%3E%3Ccircle cy='60' r='5'/%3E%3Ccircle cx='60' cy='60' r='5'/%3E%3C/g%3E%3C/svg%3E") center/3.75rem}
-.leaf::after{content:'';position:absolute;top:50%;width:.8rem;height:.8rem;border-radius:50%;background:#ffce45;border:3px solid #5f2c14}
-.leaf.l{left:0;transform-origin:0 50%}.leaf.r{right:0;transform-origin:100% 50%}.leaf.l::after{right:.3rem}.leaf.r::after{left:.3rem}
+.leaf{display:none;position:absolute;z-index:1;top:0;bottom:0;width:50%;background:#1d1238 url(../images/shutter.svg) 0 0/100% 100%;transition:transform 1.2s cubic-bezier(.5,.05,.2,1);pointer-events:none}
+.leaf::after{content:'';position:absolute;top:calc(50% - .5rem);width:.8rem;height:1rem;border-radius:50%;border:2px solid #ffce45;background:#1d1238}
+.leaf.l{left:0;transform-origin:0 50%}.leaf.r{right:0;transform-origin:100% 50%}.leaf.l::after{right:.15rem}.leaf.r::after{left:.15rem}
 .js .leaf{display:block}
 .door.open .l{transform:rotateY(-112deg)}.door.open .r{transform:rotateY(112deg)}
 .about{padding-top:1.1rem}.about>*+*{margin-top:.55rem}.about .btn{margin-top:.4rem}

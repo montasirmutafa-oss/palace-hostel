@@ -9,10 +9,9 @@ export default {
   line: '+66631694707',        // a phone number that has LINE, an ID such as '@palacehostel', or your link from the LINE app
   email: 'thaibdbusinesscenter@gmail.com',
 
-  // The booking system's web address (see booking-system/SETUP.md). While this is empty,
-  // guests send their booking to you on WhatsApp. Once it is filled in, bookings are saved,
-  // emailed and checked for free rooms automatically, and prices come from your Google Sheet.
-  bookingSystem: '',
+  // Where the website sends a booking: its own booking desk (server/book.mjs). It saves the booking for the
+  // admin panel and emails the letters. Leave this empty to have guests send bookings on WhatsApp only.
+  bookingSystem: '/api/book',
 
   // Prices in baht: the full prices, before any sale, from the hostel's Booking.com page on
   // 27 December 2026 (2,658, 5,925 and 1,644 taka).
