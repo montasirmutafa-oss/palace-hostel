@@ -41,7 +41,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .split{display:grid;gap:2.5rem 4rem;align-items:center}
 .top-align{align-items:start}
 .row{display:grid;gap:1rem;margin-top:1rem}
-@media (min-width:36rem){.row{grid-template-columns:1fr 1fr}}
+@media (min-width:36rem){.row{grid-template-columns:1fr 1fr}.pane .reach>:first-child{grid-column:1/-1}}
 @media (min-width:56rem){.split{grid-template-columns:1fr 1fr}}
 .intro{max-width:46rem;margin-bottom:2.5rem}.intro>*+*{margin-top:1rem}
 .band{position:relative;padding:clamp(4rem,9vw,7rem) 0}
@@ -97,7 +97,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 @keyframes breathe{50%{transform:translateY(-1.6px)}}@keyframes blink{0%,95%,100%{opacity:1}96%,99%{opacity:0}}@keyframes blunk{0%,95%,100%{opacity:0}96%,99%{opacity:1}}
 .quick{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;max-width:33rem;padding:.9rem;border-radius:.6rem;background:#fff;color:var(--ink);align-items:end}
 .quick .field{margin:0;min-width:0}
-.quick .more,.quick .err,.quick.open .btn{grid-column:1/-1}.quick .err{margin:0}.quick .more .row{margin-top:.4rem;gap:.6rem;grid-template-columns:1fr 1fr}.quick .more{border-top:2px solid var(--line);padding-top:.6rem;margin-top:.2rem;animation:unfold .45s cubic-bezier(.2,.8,.2,1)}.quick .more>p{font-weight:600;line-height:1.35}.quick .more .field>label{margin-bottom:.4rem}
+.quick .more,.quick .err,.quick.open .btn{grid-column:1/-1}.quick .err{margin:0}.quick .more .row{margin-top:.4rem;gap:.6rem;grid-template-columns:1.2fr 1fr 1fr}.quick .more{border-top:2px solid var(--line);padding-top:.6rem;margin-top:.2rem;animation:unfold .45s cubic-bezier(.2,.8,.2,1)}.quick .more>p{font-weight:600;line-height:1.35}.quick .more .field>label{margin-bottom:.4rem}
 @keyframes unfold{from{opacity:0;transform:translateY(-.8rem)}}
 @media (min-width:56rem){.pinned .beat.today .scene{right:-7%}.pinned .beat.today .say{width:min(40rem,47vw)}.beat.today h1{font-size:clamp(2.6rem,4.3vw,4.2rem)}.quick{grid-template-columns:1fr 1fr 4.6rem auto;max-width:none}.quick.open{grid-template-columns:1fr 1fr 4.6rem}.quick .btn{padding-inline:1.1rem!important}}.quick .btn{--btn:#c4201d;--bon:#fff;width:100%;padding-inline:.6rem}
 @media (min-width:56rem){.beat .say{padding-left:max(0px,(100vw - 76rem)/2)}}
@@ -168,7 +168,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none}
 /* An iPhone shows an empty date as a blank box, so it gets a hint. Other browsers write their own */
 .field>.blank{display:none}@supports (-webkit-touch-callout:none){.field[data-empty]{position:relative}.field[data-empty]>.blank{display:block;position:absolute;left:1rem;bottom:.75rem;margin:0;font-weight:400;line-height:1.6;color:#5d5675;pointer-events:none}}
 ::placeholder{color:#6b6480}
-input[aria-invalid=true]{border-color:#c4201d;background:#fff0ef}
+:is(input,select)[aria-invalid=true]{border-color:#c4201d;background:#fff0ef}
 fieldset{border:0;margin:1.2rem 0 0;padding:0;min-width:0}
 .chips{display:flex;flex-wrap:wrap;gap:.5rem}
 .chips legend{margin-bottom:.5rem}
@@ -383,7 +383,7 @@ figure{margin:0}.photo{position:relative}.count{position:absolute;right:.6rem;bo
 @media (max-width:51.99rem){.sheet{width:100vw;height:100dvh;max-height:none;margin:0;border-radius:0;padding:0 1.1rem 1.5rem}.map-box img{display:none}}
 /* The booking form as a panel. --vh and --vt follow the part of the screen the keyboard leaves free */
 html:has(.bookpanel[open]){overflow:hidden}
-.bookpanel{width:min(36rem,100vw - 2rem);max-height:calc(var(--vh,100dvh) - 2rem);overscroll-behavior:contain;outline:0}.bookpanel .quick,.bookpanel .quick.open{max-width:none;padding:0;margin:0;gap:.9rem .7rem}.bookpanel .quick.open{grid-template-columns:1fr 1fr}.bookpanel .quick input,.bookpanel .quick select{min-height:3rem}
+.bookpanel{width:min(36rem,100vw - 2rem);max-height:calc(var(--vh,100dvh) - 2rem);overscroll-behavior:contain;outline:0}.bookpanel .quick,.bookpanel .quick.open{max-width:none;padding:0;margin:0;gap:.9rem .7rem}.bookpanel .quick.open,.bookpanel .quick .more .row{grid-template-columns:1fr 1fr}.bookpanel .reach>:first-child{grid-column:1/-1}.bookpanel .quick input,.bookpanel .quick select{min-height:3rem}
 .bookpanel .bar{margin:0 -1.5rem 1.1rem;padding:.9rem 1.5rem;align-items:center;background:var(--f);color:var(--on);--btn:var(--on);--bon:var(--f)}.bookpanel h2{font-size:1.55rem}
 @media (max-width:51.99rem){.bookpanel{position:fixed;inset:var(--vt,0px) 0 auto;width:100vw;height:var(--vh,100dvh);max-height:none;padding-bottom:40vh}.bookpanel .quick.open{min-height:calc(var(--vh,100dvh) - 40vh - 5.5rem);align-content:start}.bookpanel .bar{margin-inline:-1.1rem;padding-inline:1.1rem}}
 @media (max-height:32rem){.bookpanel .bar{position:static}.bookpanel h2{font-size:1.3rem}}

@@ -29,7 +29,7 @@ const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const nightText = (n) => count(n, U.night, U.nights), guestText = (n) => count(n, U.guest, U.guests);
 
 /* The booking being made. Kept for this visit only, so a reload loses nothing. */
-const draft = Object.assign({ in: '', out: '', guests: 1, room: '', why: 'holiday', hospital: '', company: '', name: '', email: '', wa: '', flight: '', note: '', step: 0 }, store.get('ph-draft'));
+const draft = Object.assign({ in: '', out: '', guests: 1, room: '', why: 'holiday', hospital: '', company: '', name: '', email: '', wa: '', flight: '', note: '', cc: '', step: 0 }, store.get('ph-draft'));
 const keep = () => store.set('ph-draft', draft);
 let live = null; // prices and free rooms from the booking system, when it is connected
 
@@ -118,11 +118,13 @@ function tale(root, signal) {
   const inDay = draft.in >= now ? draft.in : plus(now, 1);
   qi.min = now; qi.value = inDay; qo.min = plus(inDay, 1); qo.value = draft.out > inDay ? draft.out : plus(inDay, 2); $('#q-guests', sec).value = Math.min(8, draft.guests);
   qi.addEventListener('change', () => { if (!isDate(qi.value)) return; qo.min = plus(qi.value, 1); if (qo.value <= qi.value) qo.value = plus(qi.value, 2); });
-  const qf = $('[data-quick]', sec), more = $('[data-more]', qf), qe = $('#q-email', qf), qw = $('#q-wa', qf), qerr = $('#q-err', qf), qgo = $('[data-quick-go]', qf);
+  const qf = $('[data-quick]', sec), more = $('[data-more]', qf), qe = $('#q-email', qf), qw = $('#q-wa', qf), qc = $('#q-cc', qf), qerr = $('#q-err', qf), qgo = $('[data-quick-go]', qf);
   /* "Book now" asks where to send the letter. With an email or a WhatsApp number in, it becomes "See rooms". */
   const label = () => { qgo.textContent = !more.hidden && !reach(qe.value, qw.value) ? U.seeRooms : U.bookNow; }, unfold = () => { more.hidden = false; qf.classList.add('open'); };
   qe.value = draft.email; qw.value = draft.wa;
-  for (const el of [qe, qw]) el.addEventListener('input', () => { draft.email = qe.value; draft.wa = qw.value; keep(); el.removeAttribute('aria-invalid'); qerr.textContent = ''; label(); });
+  const typed = () => { draft.email = qe.value; draft.wa = qw.value; draft.cc = qc.value; keep(); qerr.textContent = ''; label(); };
+  for (const el of [qe, qw]) el.addEventListener('input', () => { el.removeAttribute('aria-invalid'); typed(); });
+  const tidyNumber = countryBox(qc, qw, typed);
   /* On a tablet the form opens as its own panel. Inside the story, scrolling to reach a box under the
      keyboard would move the story on and fade the form away. The panel ends where the keyboard begins. */
   const panel = () => {
@@ -145,7 +147,7 @@ function tale(root, signal) {
       go('book.html'); return;
     }
     if (more.hidden) { unfold(); label(); if (!matchMedia('(min-width:56rem) and (pointer:fine)').matches) { panel(); return; } (reach(qe.value, qw.value) ? qe : qgo).focus({ preventScroll: true }); return; }
-    const miss = reach(qe.value, qw.value); if (miss) { const el = miss[1] === 'wa' ? qw : qe; qerr.textContent = U.e[miss[0]]; el.setAttribute('aria-invalid', true); el.focus({ preventScroll: true }); return; }
+    tidyNumber(); const miss = reach(qe.value, qw.value); if (miss) { const el = { wa: qw, cc: qc, email: qe }[miss[1]]; qerr.textContent = U.e[miss[0]]; el.setAttribute('aria-invalid', true); el.focus({ preventScroll: true }); return; }
     Object.assign(draft, { in: qi.value, out: qo.value, guests: +$('#q-guests', qf).value, step: qi.value >= now && qo.value > qi.value ? 1 : 0 }); keep(); go('book.html');
   });
   const bow = greeter(hero);
@@ -286,7 +288,30 @@ const newRef = () => { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; return 'PH-'
 const phone = (s) => { const t = s.replace(/[\s().-]/g, '').replace(/^00/, '+'); return /^\+\d{8,15}$/.test(t) ? t.slice(1) : ''; };
 const mailOk = (s) => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/.test(s.trim());
 /* An email or a WhatsApp number, or both. Returns what is wrong, or null. */
-const reach = (mail, num) => !mail.trim() && !num.trim() ? ['reach', 'email'] : mail.trim() && !mailOk(mail) ? ['email', 'email'] : num.trim() && !phone(num) ? ['wa', 'wa'] : null;
+const noNumber = (s) => /^\s*(\+\s*\d{0,3}\s*)?$/.test(s); // empty, or only the code that choosing a country puts there
+const reach = (mail, num) => !mail.trim() && noNumber(num) ? ['reach', 'email'] : mail.trim() && !mailOk(mail) ? ['email', 'email'] : noNumber(num) || phone(num) ? null : /^\s*(\+|00)/.test(num) ? ['wa', 'wa'] : ['cc', 'cc'];
+/* Choosing a country puts its code into the WhatsApp number, without the 0 people dial at home.
+   A number that already has a code chooses the country. */
+const dialCode = (o) => (/\(\+(\d+)\)$/.exec(o?.textContent || '') || [])[1] || '';
+const withCode = (num, o) => {
+  let d = num.replace(/[\s().-]/g, '').replace(/^00/, '+'); const c = dialCode(o), zero = o?.dataset.t ?? '0'; if (!c) return d;
+  if (d[0] === '+') { if (!d.startsWith('+' + c)) return d; d = d.slice(c.length + 1); }
+  else if (d.startsWith(c) && d.length > +(o.dataset.n || 10) + zero.length) d = d.slice(c.length);
+  return `+${c} ${zero && d.startsWith(zero) ? d.slice(zero.length) : d}`;
+};
+const countryBox = (sel, num, changed) => {
+  const codeOf = (s) => { const d = s.replace(/[\s().-]/g, '').replace(/^00/, '+'); return [4, 3, 2, 1].map((n) => d[0] === '+' && d.length > n && [...sel.options].find((o) => !('s' in o.dataset) && dialCode(o) === d.slice(1, n + 1))).find(Boolean); };
+  const follow = () => { const o = codeOf(num.value); if (o && dialCode(o) !== dialCode(sel.selectedOptions[0])) sel.value = o.value; };
+  const tidy = () => { const v = noNumber(num.value) ? num.value : withCode(num.value, sel.selectedOptions[0]); if (v !== num.value) num.value = v; changed(); };
+  sel.value = draft.cc; if (sel.selectedIndex < 0) sel.value = ''; follow();
+  sel.addEventListener('change', () => {
+    const c = dialCode(sel.selectedOptions[0]), own = codeOf(num.value), rest = own ? num.value.replace(/[\s().-]/g, '').replace(/^00/, '+').slice(dialCode(own).length + 1) : num.value.replace(/^\s*\+\s*/, '');
+    if (c) num.value = rest.trim() ? withCode(rest, sel.selectedOptions[0]) : `+${c} `; else if (noNumber(num.value)) num.value = '';
+    sel.removeAttribute('aria-invalid'); num.removeAttribute('aria-invalid'); changed(); if (c) { num.focus({ preventScroll: true }); num.setSelectionRange(num.value.length, num.value.length); }
+  });
+  num.addEventListener('input', () => { follow(); sel.removeAttribute('aria-invalid'); }); num.addEventListener('change', tidy);
+  return tidy;
+};
 const encode = (o) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const decode = (s) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
 const cardData = (b) => encode({ n: b.name, a: b.in, z: b.out, r: b.room, g: b.guests, f: b.ref });
@@ -303,6 +328,7 @@ function bookPart(root, signal) {
   let month = (draft.in || now).slice(0, 7), sig = '', busy = false;
   const TEXT = ['hospital', 'company', 'name', 'email', 'wa', 'flight', 'note'];
   TEXT.forEach((k) => { const el = $('#b-' + k, f); el.value = draft[k]; el.addEventListener('input', () => { draft[k] = el.value; el.removeAttribute('aria-invalid'); keep(); }); });
+  const tidyNumber = countryBox($('#b-cc', f), $('#b-wa', f), () => { draft.wa = $('#b-wa', f).value; draft.cc = $('#b-cc', f).value; keep(); });
   const n = () => Math.max(0, nightsOf(draft.in, draft.out)); next.after(hint); $('[data-how]', f).textContent = C.bookingSystem ? U.how.live : U.how.wa;
   if (draft.hospital || draft.company || draft.flight || draft.note || draft.why !== 'holiday') $('.extras', f).open = true;
 
@@ -343,7 +369,7 @@ function bookPart(root, signal) {
   const bad = (m, id) => { err.textContent = m; const el = id && $('#' + id, f); if (el) { el.setAttribute('aria-invalid', true); el.focus(); } return false; };
   const check = (s) => {
     $$('[aria-invalid]', f).forEach((e) => e.removeAttribute('aria-invalid'));
-    if (s === 0) { if (!isDate(draft.in)) return bad(U.e.in, 'b-in'); if (draft.in < now) return bad(U.e.past, 'b-in'); if (!isDate(draft.out) || n() < 1) return bad(U.e.out, 'b-out'); const miss = reach(draft.email, draft.wa); return miss ? bad(U.e[miss[0]], 'b-' + miss[1]) : true; }
+    if (s === 0) { if (!isDate(draft.in)) return bad(U.e.in, 'b-in'); if (draft.in < now) return bad(U.e.past, 'b-in'); if (!isDate(draft.out) || n() < 1) return bad(U.e.out, 'b-out'); tidyNumber(); const miss = reach(draft.email, draft.wa); return miss ? bad(U.e[miss[0]], 'b-' + miss[1]) : true; }
     if (s === 1) { if (!C.rooms[draft.room]) return bad(U.e.room); const q = quote(draft.room, draft.guests, n()); return q.left !== null && q.left < q.units ? bad(U.e.full) : draft.name.trim() ? true : bad(U.e.name, 'b-name'); }
     return true;
   };
