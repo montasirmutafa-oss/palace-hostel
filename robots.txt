@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://palace-hostel.pages.dev/sitemap.xml

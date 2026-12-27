@@ -2,7 +2,7 @@
 export default {
   // The address the site will live at, without a slash at the end, for example
   // 'https://yourname.github.io/palace-hostel'. Search engines and link previews need it.
-  url: '',
+  url: 'https://palace-hostel.pages.dev',
 
   phone: '66948085005',        // digits only, starting with 66
   whatsapp: '66948085005',     // the number that receives bookings on WhatsApp
