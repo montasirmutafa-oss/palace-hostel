@@ -20,7 +20,7 @@ Edit the file, then run `node build.mjs` in this folder. You need [Node.js](http
 
 | To change | Edit |
 | --- | --- |
-| Prices, long-stay discounts, phone, WhatsApp, LINE, email | `src/config.mjs` |
+| Prices, phone, WhatsApp, LINE, email | `src/config.mjs` |
 | Names of partner hospitals | `hospitals` in `src/config.mjs` |
 | Check-in and check-out times, children, airport car, payment, cancelling | the last lines of `src/config.mjs` |
 | Any sentence, in English or Thai | `src/pages.mjs` |
@@ -31,7 +31,7 @@ Edit the file, then run `node build.mjs` in this folder. You need [Node.js](http
 | Colours and layout | `css/site.css` |
 | Drawings | `src/art.mjs` |
 
-The prices in `src/config.mjs` are the full prices, before any sale, from the hostel's Booking.com page. A price of `null` shows "Ask us for the price". The discounts for longer stays are still examples, so the site calls a discounted price a "guide price" until `longStayIsReal` is `true`.
+The prices in `src/config.mjs` are the full prices, before any sale, from the hostel's Booking.com page. A price of `null` shows "Ask us for the price". There is no discount for longer stays; `longStay` can add one.
 
 ## Bookings
 

@@ -25,10 +25,9 @@ export default {
     double: { price: 722, sleeps: 2 },
     triple: { price: 1610, sleeps: 3 },
   },
-  // Longer stays cost less: [from this many nights, per cent off]. These are still examples,
-  // so a price with a discount is called a guide price until longStayIsReal is true.
-  longStayIsReal: false,
-  longStay: [[180, 35], [30, 25], [7, 10]],
+  // No discount for longer stays. To add one: [from this many nights, per cent off], longest first,
+  // for example [[30, 20], [7, 10]].
+  longStay: [],
 
   // Partner hospitals you are allowed to name, for example ['First Hospital', 'Second Hospital'].
   hospitals: [],

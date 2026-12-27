@@ -12,7 +12,7 @@ After this, every booking lands in your own Google Sheet, the guest's thank-you 
 
 | Tab | What to do |
 | --- | --- |
-| **Rooms** | Fill in how many of each room you have, the price per night in baht, and the discounts. For `dorm`, count the beds. **Until you fill this in, every room shows as full.** |
+| **Rooms** | Fill in how many of each room you have, and the price per night in baht. Leave the three "% off" columns at 0, because there are no discounts for longer stays. For `dorm`, count the beds. **Until you fill this in, every room shows as full.** |
 | **Settings** | Add your website's address. Type `yes` in the last row if bookings should be confirmed without you checking them first. |
 | **Bookings** | Bookings arrive here. |
 | **Questions** | Messages from the treatment and team pages arrive here. |
