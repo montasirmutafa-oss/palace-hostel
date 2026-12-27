@@ -372,7 +372,7 @@ dl{margin:0}dl>div{display:grid;grid-template-columns:9rem 1fr;gap:1rem;padding:
 html:has(.bookpanel[open]){overflow:hidden}
 .bookpanel{width:min(36rem,100vw - 2rem);max-height:calc(var(--vh,100dvh) - 2rem);overscroll-behavior:contain;outline:0}.bookpanel .quick,.bookpanel .quick.open{max-width:none;padding:0;margin:0;gap:.9rem .7rem}.bookpanel .quick.open{grid-template-columns:1fr 1fr}.bookpanel .quick input,.bookpanel .quick select{min-height:3rem}
 .bookpanel .bar{margin:0 -1.5rem 1.1rem;padding:.9rem 1.5rem;align-items:center;background:var(--f);color:var(--on);--btn:var(--on);--bon:var(--f)}.bookpanel h2{font-size:1.55rem}
-@media (max-width:51.99rem){.bookpanel{position:fixed;inset:var(--vt,0px) 0 auto;width:100vw;height:var(--vh,100dvh);max-height:none;padding-bottom:40vh}.bookpanel .bar{margin-inline:-1.1rem;padding-inline:1.1rem}}
+@media (max-width:51.99rem){.bookpanel{position:fixed;inset:var(--vt,0px) 0 auto;width:100vw;height:var(--vh,100dvh);max-height:none;padding-bottom:40vh}.bookpanel .quick.open{min-height:calc(var(--vh,100dvh) - 40vh - 5.5rem);align-content:start}.bookpanel .bar{margin-inline:-1.1rem;padding-inline:1.1rem}}
 @media (max-height:32rem){.bookpanel .bar{position:static}.bookpanel h2{font-size:1.3rem}}
 .drive small{font-size:.5em;font-weight:500}
 .hosp-top{margin-bottom:3.5rem}
