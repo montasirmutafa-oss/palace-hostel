@@ -5,7 +5,7 @@ const list = {
   street: [576, 768, 'The whole building, with the blue awning and the terrace at street level', 'ตัวตึกทั้งหลัง มีกันสาดสีน้ำเงินและระเบียงด้านล่าง'],
   entrance: [1290, 976, 'The way in, under a white sign that says Palace Hostel in Thai and English', 'ทางเข้า ใต้ป้ายสีขาวเขียนว่า พาเลส โฮสเทล'],
   'terrace-front': [1290, 968, 'The covered terrace from outside, with rows of tables and stools', 'ระเบียงมีหลังคาจากด้านนอก มีโต๊ะและเก้าอี้เรียงกัน'],
-  'terrace-tables': [1024, 768, 'Wooden tables on the terrace, with drinks fridges at the back', 'โต๊ะไม้ที่ระเบียง ด้านหลังมีตู้แช่เครื่องดื่ม'],
+  'terrace-tables': [1024, 768, 'Wooden tables on the terrace, with a drinking water machine and two washing machines at the back', 'โต๊ะไม้ที่ระเบียง ด้านหลังมีตู้น้ำดื่มและเครื่องซักผ้าสองเครื่อง'],
   terrace: [1290, 944, 'Covered terrace with folding tables and brown stools', 'ระเบียงมีหลังคา โต๊ะพับและเก้าอี้'],
   food: [576, 768, 'A plate of rice with stir-fried meat, basil, chilli and a fried egg', 'ข้าวกะเพราไข่ดาวหนึ่งจาน'],
   balcony: [576, 768, 'A tiled balcony with a dark rail, looking over green land to the city', 'ระเบียงห้องพัก มองเห็นที่ดินสีเขียวและตึกในเมือง'],
