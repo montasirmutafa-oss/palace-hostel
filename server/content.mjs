@@ -12,7 +12,7 @@ export const FACTS = [
   ['checkIn', 'Check-in'], ['checkOut', 'Check-out'], ['reception', 'Front desk'], ['pickup', 'Airport car'], ['payment', 'Payment'], ['cancel', 'Cancelling'],
   ['languages', 'Languages we speak'], ['parking', 'Parking'], ['children', 'Children'], ['extraBeds', 'Extra beds'], ['age', 'Age'], ['pets', 'Pets and parties'],
 ];
-const CONTACT = [['phone', 'Phone'], ['whatsapp', 'WhatsApp'], ['line', 'LINE ID'], ['email', 'Email']];
+const CONTACT = [['phone', 'Phone'], ['whatsapp', 'WhatsApp'], ['line', 'LINE'], ['email', 'Email']];
 const own = (o, k) => o != null && Object.hasOwn(o, k);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export class Bad extends Error {}
@@ -23,6 +23,11 @@ const line = (v, max, name) => { if (v == null) return ''; if (typeof v !== 'str
 export const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const plain = (s) => s.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const slots = (s) => [...new Set(s.match(/\{\w+\}/g) || [])].sort().join(' ');
+const lineId = (v) => { // a phone number, a LINE ID, or a link that the LINE app made
+  if (/^(\+\d{9,}|00[1-9]\d{7,}|0[1-9]\d{7,8}|66\d{9})$/.test(v.replace(/[\s().-]/g, ''))) return '+' + digits(v, 'LINE');
+  if (v && !/^@?[\w.-]{1,40}$/.test(v) && !/^https:\/\/(line\.me|lin\.ee)\/[\w~@%./?=&-]{1,100}$/.test(v)) bad('LINE: write a phone number, a LINE ID, or the link from your LINE app.');
+  return v;
+};
 const digits = (v, name) => { let d = line(v, 30, name).replace(/[\s().-]/g, '').replace(/^\+/, '').replace(/^00/, ''); if (/^0\d{8,9}$/.test(d)) d = '66' + d.slice(1); if (!/^[1-9]\d{8,14}$/.test(d)) bad(`${name}: please write the full number, for example +66 94 808 5005.`); return d; };
 const UP = /^u-[a-z0-9]{20}$/;
 
@@ -68,8 +73,8 @@ export function clean(input, before = {}) {
 
   const c = input.contact || {}, contact = {};
   contact.phone = digits(c.phone ?? config.phone, 'Phone'); contact.whatsapp = digits(c.whatsapp ?? config.whatsapp, 'WhatsApp');
-  contact.line = line(c.line, 40, 'LINE ID'); if (contact.line && !/^@?[\w.-]+$/.test(contact.line)) bad('LINE ID: use only letters, numbers, dots, dashes and an @ at the start.');
-  contact.email = line(c.email, 100, 'Email'); if (contact.email && !/^[^\s@<>"'&]+@[^\s@<>"'&]+\.[^\s@<>"'&]{2,}$/.test(contact.email)) bad('Email: please check the address.');
+  contact.line = lineId(line(c.line ?? config.line, 120, 'LINE'));
+  contact.email = line(c.email ?? config.email, 100, 'Email'); if (contact.email && !/^[^\s@<>"'&]+@[^\s@<>"'&]+\.[^\s@<>"'&]{2,}$/.test(contact.email)) bad('Email: please check the address.');
   for (const [k] of CONTACT) if (contact[k] !== config[k]) (out.contact ||= {})[k] = contact[k];
 
   for (const [k, name] of FACTS) {

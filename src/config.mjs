@@ -5,9 +5,9 @@ export default {
   url: 'https://palace-hostel.pages.dev',
 
   phone: '66948085005',        // digits only, starting with 66
-  whatsapp: '66948085005',     // the number that receives bookings on WhatsApp
-  line: '',                    // LINE ID, for example '@palacehostel'
-  email: '',                   // for example 'stay@yourdomain.com'
+  whatsapp: '66631694707',     // the number that receives bookings on WhatsApp
+  line: '+66631694707',        // a phone number that has LINE, an ID such as '@palacehostel', or your link from the LINE app
+  email: 'thaibdbusinesscenter@gmail.com',
 
   // The booking system's web address (see booking-system/SETUP.md). While this is empty,
   // guests send their booking to you on WhatsApp. Once it is filled in, bookings are saved,

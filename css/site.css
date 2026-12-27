@@ -413,7 +413,7 @@ dialog{border:0;padding:0;color:inherit}dialog::backdrop{background:rgb(20 10 40
 .foot{position:relative;background:#1d1238;color:#fff;padding:5rem 0 3rem;--btn:#ffce45;--bon:#1d1238;--on:#fff}
 .foot .cols{display:grid;gap:2.5rem}
 @media (min-width:52rem){.foot .cols{grid-template-columns:1.600fr 1fr 1fr}}
-.foot ul{list-style:none;margin:.6rem 0 0;padding:0}.foot li a{display:inline-block;padding:.35rem 0}
+.foot ul{list-style:none;margin:.6rem 0 0;padding:0}.foot li>:first-child{display:inline-block;padding:.35rem 0}
 .foot .sign{font-size:2.2rem}.foot h2{font-size:1.3rem}.foot .stack>*+*{margin-top:1rem}
 
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
