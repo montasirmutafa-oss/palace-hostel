@@ -229,7 +229,7 @@ export const pages = {
 <section class="band slim"><div class="wrap book">
   <form id="book" novalidate>
     <div class="pane" data-pane="0"><h2 tabindex="-1">${t('When are you coming?', 'จะมาเมื่อไร')}</h2>
-      <div class="row">${field('b-in', t('Arrive', 'เข้าพัก'), '<input type="date" id="b-in">')}${field('b-out', t('Leave', 'ออก'), '<input type="date" id="b-out">')}</div>
+      <div class="row">${field('b-in', t('Arrive', 'เข้าพัก'), `<input type="date" id="b-in"><span class="blank" aria-hidden="true">${t('Choose a day', 'เลือกวัน')}</span>`)}${field('b-out', t('Leave', 'ออก'), `<input type="date" id="b-out"><span class="blank" aria-hidden="true">${t('Choose a day', 'เลือกวัน')}</span>`)}</div>
       <div class="chips quicklen" role="group" aria-label="${t('Length of stay', 'ระยะเวลา')}">${[[1, t('1 night', '1 คืน')], [7, t('1 week', '1 สัปดาห์')], [30, t('1 month', '1 เดือน')], [90, t('3 months', '3 เดือน')], [365, t('1 year', '1 ปี')]].map(([n, l]) => `<button type="button" data-nights="${n}">${l}</button>`).join('')}</div>
       <div class="cal" data-cal aria-hidden="true"></div>
       <h3 class="gap">${t('Where should we send your thank-you letter?', 'ให้ส่งจดหมายขอบคุณไปที่ไหน')}</h3><p>${t('Your email, your WhatsApp number, or both. We use them for this booking and nothing else.', 'อีเมล เบอร์ WhatsApp หรือทั้งสองอย่าง เราใช้เพื่อการจองนี้เท่านั้น')}</p>

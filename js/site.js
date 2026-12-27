@@ -122,7 +122,7 @@ function tale(root, signal) {
   const label = () => { qgo.textContent = !more.hidden && !reach(qe.value, qw.value) ? U.seeRooms : U.bookNow; }, unfold = () => { more.hidden = false; qf.classList.add('open'); };
   qe.value = draft.email; qw.value = draft.wa;
   for (const el of [qe, qw]) el.addEventListener('input', () => { draft.email = qe.value; draft.wa = qw.value; keep(); el.removeAttribute('aria-invalid'); qerr.textContent = ''; label(); });
-  /* On a phone the form opens as its own panel. Inside the story, scrolling to reach a box under the
+  /* On a tablet the form opens as its own panel. Inside the story, scrolling to reach a box under the
      keyboard would move the story on and fade the form away. The panel ends where the keyboard begins. */
   const panel = () => {
     const spot = document.createComment('form'), at = scrollY, vv = window.visualViewport, head = make('h2', { id: 'q-h', tabIndex: -1, textContent: U.bookH }), close = make('button', { type: 'button', className: 'btn', textContent: U.close }), d = make('dialog', { className: 'sheet bookpanel' }, make('div', { className: 'bar ' + DAYS[d0] }, head, close)), bar = d.firstChild;
@@ -134,8 +134,16 @@ function tale(root, signal) {
     d.onclose = () => { vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); more.hidden = true; qf.classList.remove('open'); qerr.textContent = ''; label(); spot.replaceWith(qf); d.remove(); if (qf.isConnected) scrollTo({ top: at, behavior: 'instant' }); qgo.focus({ preventScroll: true }); };
     if (vv) fit(); d.showModal(); head.focus({ preventScroll: true });
   };
+  /* A phone goes straight to the booking page, the same one as "Book" at the top, with any dates that were on show. */
+  const small = matchMedia('(max-width:35.99rem), (pointer:coarse) and (max-height:35.99rem)');
   qf.addEventListener('submit', (e) => {
-    e.preventDefault(); qerr.textContent = ''; if (more.hidden) { unfold(); label(); if (!matchMedia('(min-width:56rem) and (pointer:fine)').matches) { panel(); return; } (reach(qe.value, qw.value) ? qe : qgo).focus({ preventScroll: true }); return; }
+    e.preventDefault(); qerr.textContent = '';
+    if (more.hidden && small.matches) {
+      const seen = { in: qi.value, out: qo.value, guests: +$('#q-guests', qf).value };
+      if (qi.getClientRects().length && Object.keys(seen).some((k) => seen[k] !== draft[k])) { Object.assign(draft, seen, { step: 0 }); keep(); }
+      go('book.html'); return;
+    }
+    if (more.hidden) { unfold(); label(); if (!matchMedia('(min-width:56rem) and (pointer:fine)').matches) { panel(); return; } (reach(qe.value, qw.value) ? qe : qgo).focus({ preventScroll: true }); return; }
     const miss = reach(qe.value, qw.value); if (miss) { const el = miss[1] === 'wa' ? qw : qe; qerr.textContent = U.e[miss[0]]; el.setAttribute('aria-invalid', true); el.focus({ preventScroll: true }); return; }
     Object.assign(draft, { in: qi.value, out: qo.value, guests: +$('#q-guests', qf).value, step: qi.value >= now && qo.value > qi.value ? 1 : 0 }); keep(); go('book.html');
   });
@@ -317,11 +325,13 @@ function bookPart(root, signal) {
     sure.hidden = !draft.room; if (draft.room && k) { $('[data-confirm-room]', f).textContent = `${U.rooms[draft.room]}${q.units > 1 ? ` x ${q.units}` : ''}`; $('[data-confirm-dates]', f).textContent = `${show(draft.in)} – ${show(draft.out)}, ${nightText(k)}, ${guestText(draft.guests)}`; } buttons();
     $$('[data-pick-price]', f).forEach((e) => { const r = e.dataset.pickPrice, p = quote(r, draft.guests, k || 1), t = freeText(p); e.textContent = [`${fill(U.aNight, { p: baht(p.each) })} ${r === 'dorm' ? U.bed : U.room}`, t].filter(Boolean).join('. '); e.closest('.pick').classList.toggle('off', p.left !== null && p.left < p.units); });
   };
-  const sync = () => { I.value = draft.in; O.value = draft.out; I.min = now; O.min = plus(draft.in || now, 1); $$('[data-nights]', f).forEach((b) => b.setAttribute('aria-pressed', +b.dataset.nights === n())); $('#b-guests', f).textContent = draft.guests; $$('[name=room]', f).forEach((r) => { r.checked = r.value === draft.room; }); $$('[name=why]', f).forEach((r) => { r.checked = r.value === draft.why; }); $$('[data-if]', f).forEach((d) => { d.hidden = d.dataset.if !== draft.why; }); err.textContent = ''; drawCal(); sum(); keep(); free(); };
+  const sync = () => { I.value = draft.in; O.value = draft.out; for (const el of [I, O]) el.parentNode.toggleAttribute('data-empty', !el.value); I.min = now; O.min = plus(draft.in || now, 1); $$('[data-nights]', f).forEach((b) => b.setAttribute('aria-pressed', +b.dataset.nights === n())); $('#b-guests', f).textContent = draft.guests; $$('[name=room]', f).forEach((r) => { r.checked = r.value === draft.room; }); $$('[name=why]', f).forEach((r) => { r.checked = r.value === draft.why; }); $$('[data-if]', f).forEach((d) => { d.hidden = d.dataset.if !== draft.why; }); err.textContent = ''; drawCal(); sum(); keep(); free(); };
   let asked = '';
   const free = async () => { if (!C.bookingSystem || !n()) return; const k = `${draft.in}|${draft.out}`; if (k === asked) return; asked = k; try { const r = await (await fetch(`${C.bookingSystem}?action=rooms&in=${draft.in}&out=${draft.out}`, { signal })).json(); if (asked === k && r.ok) { live = r; sum(); } } catch { if (asked === k) asked = ''; } };
   I.addEventListener('change', () => { draft.in = isDate(I.value) ? I.value : ''; if (draft.in && draft.out <= draft.in) draft.out = plus(draft.in, 1); if (draft.in) month = draft.in.slice(0, 7); sync(); });
   O.addEventListener('change', () => { draft.out = isDate(O.value) ? O.value : ''; sync(); });
+  /* An iPhone offers today as the leaving day, even when it is too early */
+  O.addEventListener('blur', () => { const first = plus(draft.in || now, 1); if (draft.out && draft.out < first) { draft.out = first; sync(); } });
   $$('[data-nights]', f).forEach((b) => b.addEventListener('click', () => { draft.in ||= plus(now, 1); draft.out = plus(draft.in, +b.dataset.nights); sync(); }));
   $$('[data-g]', f).forEach((b) => b.addEventListener('click', () => { draft.guests = clamp(draft.guests + +b.dataset.g, 1, 60); sync(); }));
   $$('[name=room]', f).forEach((r) => { r.addEventListener('change', () => { draft.room = r.value; sync(); }); r.addEventListener('click', (e) => { if (e.detail) setTimeout(() => sure.scrollIntoView({ block: 'center' }), 80); }); }); $$('[name=why]', f).forEach((r) => r.addEventListener('change', () => { draft.why = r.value; sync(); }));

@@ -165,6 +165,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .quick .field>label{font-size:.95rem;margin-bottom:.1rem}
 input:not([type=radio],[type=checkbox],[type=range]),select,textarea{width:100%;min-width:0;min-height:3rem;padding:.55rem .75rem;border:2px solid var(--ink);border-radius:.4rem;background:#fff;color:var(--ink);font-size:1.0625rem}
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none}
+/* An iPhone shows an empty date as a blank box, so it gets a hint. Other browsers write their own */
+.field>.blank{display:none}@supports (-webkit-touch-callout:none){.field[data-empty]{position:relative}.field[data-empty]>.blank{display:block;position:absolute;left:1rem;bottom:.75rem;margin:0;font-weight:400;line-height:1.6;color:#5d5675;pointer-events:none}}
 ::placeholder{color:#6b6480}
 input[aria-invalid=true]{border-color:#c4201d;background:#fff0ef}
 fieldset{border:0;margin:1.2rem 0 0;padding:0;min-width:0}
