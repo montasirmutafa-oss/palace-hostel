@@ -14,7 +14,24 @@ A bilingual website (English and Thai) that tells the story of a week in Bangkok
 | `book.html` | Dates and contact, then the room, then **Confirm** |
 | `card.html` | The guest's thank-you letter, which opens from an envelope |
 
-## To change something
+## The admin panel
+
+The panel is at `/admin/` on the website. Only people with an account can open it. They can change prices, mark a room as full, change photos, house information, contact details and any text in English or Thai. Each change is on the website straight away, and **History** can undo it.
+
+- An **owner** can also add and remove people. A new person gets a link that works once, for 7 days, and chooses their own password.
+- To make a link for a new owner without the panel, for example when every owner has lost their password, use `tools/owner-link.mjs`. The steps are at the top of that file.
+- Changes made in the panel are kept in a Cloudflare database, not in these files. They stay on the website after `node build.mjs` and a new upload. Where both changed the same thing, the panel wins.
+- If the database can't be reached, visitors see the pages as they were built.
+
+| Part | File |
+| --- | --- |
+| What can be changed, and the checks | `server/content.mjs` |
+| Signing in, saving, history, people | `server/admin.mjs` |
+| Putting the changes onto each page | `functions/_middleware.js` |
+| The panel's own page | `admin/` |
+| The database | `server/schema.sql`, `wrangler.toml` |
+
+## To change something in the files
 
 Edit the file, then run `node build.mjs` in this folder. You need [Node.js](https://nodejs.org), nothing else.
 
@@ -23,7 +40,7 @@ Edit the file, then run `node build.mjs` in this folder. You need [Node.js](http
 | Prices, phone, WhatsApp, LINE, email | `src/config.mjs` |
 | Names of partner hospitals | `hospitals` in `src/config.mjs` |
 | Check-in and check-out times, children, airport car, payment, cancelling | the last lines of `src/config.mjs` |
-| Any sentence, in English or Thai | `src/pages.mjs` |
+| Any sentence, in English or Thai | `src/pages.mjs` (and `src/render.mjs` for the top and bottom of every page) |
 | Places, hospitals and their routes | `src/places.mjs` |
 | Photos of the hostel | `images/` (both sizes), with the size and description of each in `src/house.mjs` |
 | The host who greets guests | `src/host.mjs` (the drawing), `greeter` in `js/site.js` (the movement) |
@@ -40,4 +57,10 @@ The prices in `src/config.mjs` are the full prices, before any sale, from the ho
 
 ## Putting it online
 
-Upload this whole folder to a web host that allows business websites. GitHub Pages is not meant for [online businesses](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). First set `url` in `src/config.mjs` to the site's address and run `node build.mjs`. This adds link previews and a sitemap for search engines.
+The site is on Cloudflare Pages. Run `node build.mjs`, which also gathers the files that go online in `dist/`, then run this in this folder:
+
+```bash
+npx wrangler pages deploy --branch main
+```
+
+GitHub does not update the website by itself. If the site moves to another address, change `url` in `src/config.mjs` first. The website also works on any other web host if you upload `dist/`, but the admin panel needs Cloudflare.

@@ -1,13 +1,13 @@
 // Turns the places and hospitals in places.mjs into cards with a photo and a route.
-import { existsSync, readFileSync } from 'node:fs';
 import { places, hospitals, legsJson, mapsLink, ST, LINES, RIVER, HOME } from './places.mjs';
 import outline from './outline.mjs';
+import photos from './photos.json' with { type: 'json' };
 
-export const photos = existsSync('src/photos.json') ? JSON.parse(readFileSync('src/photos.json')) : {};
+export { photos };
 /* Everything the maps need, written once to js/map.js */
 export const mapData = () => `window.PHmap=${JSON.stringify({ st: Object.fromEntries(Object.entries(ST).map(([k, v]) => [k, v.slice(0, 4)])), lines: LINES, river: RIVER, home: HOME, outline })};\n`;
 
-const has = (id) => existsSync(`images/places/${id}-640.webp`);
+const has = (id) => !!photos[id];
 const DAY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const picture = (p, t, i) => has(p.id)
   ? `<img loading="lazy" src="images/places/${p.id}-640.webp" srcset="images/places/${p.id}-640.webp 640w, images/places/${p.id}-1120.webp 1120w" sizes="(max-width: 40rem) 92vw, (max-width: 70rem) 46vw, 24rem" width="640" height="480" alt="${photos[p.id]?.alt ? t(...photos[p.id].alt) : t(...p.name)}">`

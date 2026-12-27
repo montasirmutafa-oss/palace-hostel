@@ -1,6 +1,6 @@
 // Photos of the hostel: name, width and height of the larger file, and what it shows in English and Thai.
 // The files are images/NAME-640.webp and images/NAME-1290.webp.
-const list = {
+export const list = {
   front: [1290, 932, 'The hostel from the street: a dark grey building with white balconies and a blue awning', 'ด้านหน้าโฮสเทล ตึกสีเทาเข้ม ระเบียงสีขาว กันสาดสีน้ำเงิน'],
   street: [576, 768, 'The whole building, with the blue awning and the terrace at street level', 'ตัวตึกทั้งหลัง มีกันสาดสีน้ำเงินและระเบียงด้านล่าง'],
   entrance: [1290, 976, 'The way in, under a white sign that says Palace Hostel in Thai and English', 'ทางเข้า ใต้ป้ายสีขาวเขียนว่า พาเลส โฮสเทล'],
@@ -31,9 +31,12 @@ const list = {
   'dorm-six': [1290, 973, 'A larger shared room with bunk beds along both sides and a desk by the window', 'ห้องรวมขนาดใหญ่กว่า มีเตียงสองชั้นสองฝั่ง และโต๊ะริมหน้าต่าง'],
 };
 const attr = (s) => s.replace(/"/g, '&quot;');
-export const alt = (t, name) => attr(t(list[name][2], list[name][3]));
-export const img = (t, name, sizes = '(max-width: 48rem) 92vw, 46vw') => { const [w, h] = list[name]; return `<img loading="lazy" src="images/${name}-1290.webp" srcset="images/${name}-640.webp ${Math.min(640, w)}w${w > 640 ? `, images/${name}-1290.webp ${w}w` : ''}" sizes="${sizes}" width="${w}" height="${h}" alt="${alt(t, name)}">`; };
+// t.photos holds photos and descriptions changed in the admin panel (see server/content.mjs)
+const info = (t, name) => { const [w, h, en, th] = list[name] || [], own = t.photos?.[name] || {}; return { file: name, w, h, en, th, ...own }; };
+export const file = (t, name) => info(t, name).file;
+export const alt = (t, name) => { const { en, th } = info(t, name); return attr(t(en, th)); };
+export const img = (t, name, sizes = '(max-width: 48rem) 92vw, 46vw') => { const { file: f, w, h } = info(t, name); return `<img loading="lazy" src="images/${f}-1290.webp" srcset="images/${f}-640.webp ${Math.min(640, w)}w${w > 640 ? `, images/${f}-1290.webp ${w}w` : ''}" sizes="${sizes}" width="${w}" height="${h}" alt="${alt(t, name)}">`; };
 /* A photo that opens larger. `more` are the photos that follow it when you press Next. */
-export const photo = (t, name, { more = [], sizes, extra = '' } = {}) => `<button type="button" class="photo" data-view="${[name, ...more].join(' ')}" data-alts="${[name, ...more].map((n) => alt(t, n)).join('|')}" aria-label="${t('Larger photo:', 'ภาพใหญ่:')} ${alt(t, name)}">${img(t, name, sizes)}${extra}</button>`;
+export const photo = (t, name, { more = [], sizes, extra = '' } = {}) => `<button type="button" class="photo" data-view="${[name, ...more].map((n) => file(t, n)).join(' ')}" data-alts="${[name, ...more].map((n) => alt(t, n)).join('|')}" aria-label="${t('Larger photo:', 'ภาพใหญ่:')} ${alt(t, name)}">${img(t, name, sizes)}${extra}</button>`;
 /* A set of photos where each one opens the whole set. Each item is [name, caption]. `also` are shown only in the larger view. */
 export const album = (t, cls, items, sizes, also = []) => `<div class="${cls}">${items.map(([n, cap], i) => `<figure class="p-${n}">${photo(t, n, { more: [...items.slice(i + 1).map(([m]) => m), ...also, ...items.slice(0, i).map(([m]) => m)], sizes })}${cap ? `<figcaption>${cap}</figcaption>` : ''}</figure>`).join('')}</div>`;

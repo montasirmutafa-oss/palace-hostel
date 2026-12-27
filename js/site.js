@@ -24,6 +24,7 @@ const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok',
 const isDate = (d) => /^\d{4}-\d\d-\d\d$/.test(d || '') && !isNaN(ms(d)) && new Date(ms(d)).toISOString().slice(0, 10) === d;
 const show = (d, o = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) => new Intl.DateTimeFormat(U.locale, { timeZone: 'UTC', ...o }).format(ms(d)).replace(',', '');
 const baht = (n) => '฿' + Math.round(n).toLocaleString('en-US');
+const safe = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); // for words put into a drawing
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const nightText = (n) => count(n, U.night, U.nights), guestText = (n) => count(n, U.guest, U.guests);
 
@@ -37,7 +38,7 @@ function quote(room, guests, nights) {
   const r = live?.rooms?.[room], units = unitsFor(room, guests), price = r?.price || C.rooms[room].price || 0;
   const steps = r?.longStay || C.longStay, off = (steps.find(([n]) => nights >= n) || [0, 0])[1];
   const each = Math.round(price * (1 - off / 100));
-  return { units, price, ask: !price, off, each, total: each * units * nights, real: r ? r.price > 0 : C.pricesAreReal, left: r ? r.left : null };
+  return { units, price, ask: !price, off, each, total: each * units * nights, real: r ? r.price > 0 : C.pricesAreReal, left: r ? r.left : C.rooms[room].closed ? 0 : null, closed: !r && !!C.rooms[room].closed };
 }
 const priceLines = (el, q, room, nights) => { if (q.ask) return el.replaceChildren(U.askPrice); el.replaceChildren(`${fill(U.aNight, { p: baht(q.each) })} ${room === 'dorm' ? U.bed : U.room}`); if (nights) el.append(make('br'), fill(U.total, { p: baht(q.total) })); if (q.off) el.append(make('small', { textContent: fill(U.off, { n: q.off }) })); if (!q.real) el.append(make('small', { textContent: U.example })); };
 
@@ -194,7 +195,7 @@ function nightsPart(root, signal) {
 function roomsPart(root) {
   const doors = $$('[data-door]', root);
   if (doors.length) { const open = (d) => d.classList.add('open'); if (calm || !window.IntersectionObserver) doors.forEach(open); else { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { setTimeout(open, 250, e.target); io.unobserve(e.target); } }), { threshold: .55 }); doors.forEach((d) => io.observe(d)); } }
-  $$('[data-price]', root).forEach((p) => priceLines(p, quote(p.dataset.price, 1, 1), p.dataset.price, 0));
+  $$('[data-price]', root).forEach((p) => { const q = quote(p.dataset.price, 1, 1); priceLines(p, q, p.dataset.price, 0); if (q.closed) p.append(make('small', { textContent: U.closed })); });
   $$('[data-room]', root).forEach((b) => b.addEventListener('click', () => { Object.assign(draft, { room: b.dataset.room, step: 0 }); keep(); go('book.html'); }));
   $$('[data-view]', root).forEach((b) => b.addEventListener('click', () => viewer(b)));
   thaiVoice();
@@ -245,8 +246,8 @@ function wayPart(root, signal) {
   const done = store.get('ph-way', local()) || {};
   $$('[data-route]', root).forEach((r) => $$('li', r).forEach((li, i) => { const id = `${r.dataset.route}${i}`, b = make('button', { type: 'button', className: 'tick', textContent: U.done }), mark = () => { li.classList.toggle('done', !!done[id]); b.setAttribute('aria-pressed', !!done[id]); }; b.setAttribute('aria-label', `${U.done}: ${$('h3', li).textContent}`); b.onclick = () => { done[id] = !done[id]; store.set('ph-way', done, local()); mark(); }; mark(); li.append(b); }));
   const addr = $('.addr', root);
-  $('[data-copy-address]', root).addEventListener('click', async (e) => { const b = e.currentTarget, was = b.textContent; b.textContent = await copy(addr.innerText.replace(/\n+/g, ' ') + ' โทร 094 808 5005') ? U.copiedA : U.noCopy; setTimeout(() => { b.textContent = was; }, 2600); });
-  $('[data-driver]', root).addEventListener('click', () => { const p = make('p', { lang: 'th' }); p.innerHTML = addr.innerHTML; const close = make('button', { type: 'button', className: 'btn', textContent: U.close }), d = make('dialog', { className: 'drive mon' }, p, make('div', { className: 'actions' }, make('a', { className: 'btn', href: 'tel:+' + C.phone, textContent: `${U.call} 094 808 5005` }), close)); d.setAttribute('aria-label', 'Palace Hostel'); close.onclick = () => d.close(); d.onclose = () => d.remove(); document.body.append(d); d.showModal(); });
+  $('[data-copy-address]', root).addEventListener('click', async (e) => { const b = e.currentTarget, was = b.textContent; b.textContent = await copy(addr.innerText.replace(/\n+/g, ' ') + ' โทร ' + C.phoneLocal) ? U.copiedA : U.noCopy; setTimeout(() => { b.textContent = was; }, 2600); });
+  $('[data-driver]', root).addEventListener('click', () => { const p = make('p', { lang: 'th' }); p.innerHTML = addr.innerHTML; const close = make('button', { type: 'button', className: 'btn', textContent: U.close }), d = make('dialog', { className: 'drive mon' }, p, make('div', { className: 'actions' }, make('a', { className: 'btn', href: 'tel:+' + C.phone, textContent: `${U.call} ${C.phoneLocal}` }), close)); d.setAttribute('aria-label', 'Palace Hostel'); close.onclick = () => d.close(); d.onclose = () => d.remove(); document.body.append(d); d.showModal(); });
   set();
 }
 
@@ -317,7 +318,7 @@ function bookPart(root, signal) {
       return make('div', { className: 'month' }, cap, make('table', {}, make('thead', {}, head), tb));
     }));
   };
-  const freeText = (q) => !q || q.left === null ? '' : q.left < q.units ? U.full : q.left < 5 ? fill(U.left, { n: q.left }) : '';
+  const freeText = (q) => !q || q.left === null ? '' : q.closed ? U.closed : q.left < q.units ? U.full : q.left < 5 ? fill(U.left, { n: q.left }) : '';
   const buttons = () => { const s = draft.step || 0; back.hidden = !s; next.textContent = s ? U.confirm : U.seeRooms; next.hidden = s === 1 && !draft.room; hint.hidden = !(s === 1 && !draft.room); };
   const sum = () => {
     const k = n(), q = draft.room && k ? quote(draft.room, draft.guests, k) : null;
@@ -388,7 +389,7 @@ async function drawCard(cv, b, ribbon) {
   x.fillStyle = FIELD[d]; x.fillRect(90, 1054, W - 180, 224); x.fillStyle = on;
   put(`${show(b.in, { weekday: 'short', day: 'numeric', month: 'short' })} – ${show(b.out)}`, 1100, '700 42px Anuphan, sans-serif', 860);
   put(`${nightText(n)}, ${U.rooms[b.room]}, ${guestText(b.guests)}`, 1150, '500 34px Anuphan, sans-serif', 860);
-  put('Palace Hostel', 1222, '400 66px Damion, cursive', 600); put(`${b.ref ? b.ref + '   ' : ''}+66 94 808 5005`, 1268, '500 28px Anuphan, sans-serif', 860);
+  put('Palace Hostel', 1222, '400 66px Damion, cursive', 600); put(`${b.ref ? b.ref + '   ' : ''}${C.phoneText}`, 1268, '500 28px Anuphan, sans-serif', 860);
   cv.setAttribute('aria-label', fill(U.card.alt, { name, nights: nightText(n) }));
 }
 function cardPart(root) {
@@ -417,7 +418,7 @@ const stateText = (b) => {
   return `${b.state === 'ok' ? T.ok : T.asked} ${sentText(b)}`;
 };
 const sentText = (b) => fill(b.emailed && b.whatsapped ? U.card.toBoth : b.emailed ? U.card.toMail : b.whatsapped ? U.card.toWa : U.card.toNone, { email: b.email });
-const cardWords = (b) => { const T = U.card, link = cardUrl(b), status = b.visitor || b.state === 'demo' ? '' : b.state === 'ok' ? T.booked : T.request; return [`${fill(T.title, { name: b.name })} / ขอบคุณ`, 'Palace Hostel, Bangkok', status && `${status}: ${b.ref}`, `${show(b.in)} – ${show(b.out)} (${nightText(nightsOf(b.in, b.out))})`, `${U.rooms[b.room]}, ${guestText(b.guests)}`, '589 Soi Sukhumvit 101 (Punnawithi 17), Bangkok 10260', '+66 94 808 5005', link && `${T.view} ${link}`].filter(Boolean).join('\n'); };
+const cardWords = (b) => { const T = U.card, link = cardUrl(b), status = b.visitor || b.state === 'demo' ? '' : b.state === 'ok' ? T.booked : T.request; return [`${fill(T.title, { name: b.name })} / ขอบคุณ`, 'Palace Hostel, Bangkok', status && `${status}: ${b.ref}`, `${show(b.in)} – ${show(b.out)} (${nightText(nightsOf(b.in, b.out))})`, `${U.rooms[b.room]}, ${guestText(b.guests)}`, '589 Soi Sukhumvit 101 (Punnawithi 17), Bangkok 10260', C.phoneText, link && `${T.view} ${link}`].filter(Boolean).join('\n'); };
 const selfLinks = (b) => { const w = cardWords(b); return { wa: wa(b.wa || '', w), mail: `mailto:${encodeURIComponent(b.email || '').replace('%40', '@')}?subject=${encodeURIComponent(U.card.mail)}&body=${encodeURIComponent(w.replace(/\n/g, '\r\n'))}` }; };
 
 /* ---------- The envelope ---------- */
@@ -434,8 +435,9 @@ async function letter(b, { wait, after } = {}) {
 <div class="mail" aria-hidden="true"><div class="back-in" style="background-image:url(${pat})"></div><div class="slot"></div>
 <svg class="pocket" viewBox="0 0 500 320">${stripes('s1')}<path d="M0 6L250 172 500 6V312Q500 320 492 320H8Q0 320 0 312Z" fill="#fff"/><path d="M0 6L16 16.600V304H484V16.600L500 6V312Q500 320 492 320H8Q0 320 0 312Z" fill="url(#s1)"/><path d="M16 304L226 150Q250 134 274 150L484 304Z" fill="#fff"/><path d="M0 6L250 172 500 6M16 304L226 150Q250 134 274 150L484 304" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/></svg>
 <div class="flap"><svg viewBox="0 0 500 214">${stripes('s2')}<path d="M0 0H500L266 184Q250 196 234 184Z" fill="#fff" stroke="${INK}" stroke-width="2"/><path d="M0 0H500L478 17H22Z" fill="url(#s2)"/><g transform="translate(250 178)">${petals(34, '#fff')}</g></svg><i style="background-image:url(${pat})"></i></div>
-<div class="face"><svg viewBox="0 0 500 320">${stripes('s3')}<rect width="500" height="320" rx="8" fill="#fff"/><path fill="url(#s3)" fill-rule="evenodd" d="M8 0H492Q500 0 500 8V312Q500 320 492 320H8Q0 320 0 312V8Q0 0 8 0ZM16 16V304H484V16Z"/><g transform="translate(384 36)"><rect width="80" height="94" fill="#fff" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 8.700"/><rect x="8" y="8" width="64" height="78" fill="${FIELD[day]}"/><g transform="translate(40 47)">${petals(25, DARK[day] ? '#fff' : '#fff', DARK[day] ? GOLD : '#c4201d')}</g></g><g fill="none" stroke="${INK}" stroke-width="2" opacity=".75"><circle cx="336" cy="82" r="36"/><circle cx="336" cy="82" r="29"/><path d="M372 66q12-7 24 0t24 0 24 0M374 78q12-7 24 0t24 0 24 0M374 90q12-7 24 0t24 0 24 0"/></g><g font-family="Anuphan,sans-serif" font-weight="700" font-size="10" text-anchor="middle" fill="${INK}"><text x="336" y="80">BANGKOK</text><text x="336" y="93">10260</text></g></svg><p><span>${P.to}</span><b></b><span data-when></span></p></div></div>
-<p class="post-say" role="status"></p><button type="button" class="btn line skip-it">${P.skip}</button>`;
+<div class="face"><svg viewBox="0 0 500 320">${stripes('s3')}<rect width="500" height="320" rx="8" fill="#fff"/><path fill="url(#s3)" fill-rule="evenodd" d="M8 0H492Q500 0 500 8V312Q500 320 492 320H8Q0 320 0 312V8Q0 0 8 0ZM16 16V304H484V16Z"/><g transform="translate(384 36)"><rect width="80" height="94" fill="#fff" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 8.700"/><rect x="8" y="8" width="64" height="78" fill="${FIELD[day]}"/><g transform="translate(40 47)">${petals(25, DARK[day] ? '#fff' : '#fff', DARK[day] ? GOLD : '#c4201d')}</g></g><g fill="none" stroke="${INK}" stroke-width="2" opacity=".75"><circle cx="336" cy="82" r="36"/><circle cx="336" cy="82" r="29"/><path d="M372 66q12-7 24 0t24 0 24 0M374 78q12-7 24 0t24 0 24 0M374 90q12-7 24 0t24 0 24 0"/></g><g font-family="Anuphan,sans-serif" font-weight="700" font-size="10" text-anchor="middle" fill="${INK}"><text x="336" y="80">BANGKOK</text><text x="336" y="93">10260</text></g></svg><p><span data-to></span><b></b><span data-when></span></p></div></div>
+<p class="post-say" role="status"></p><button type="button" class="btn line skip-it"></button>`;
+  $('[data-to]', d).textContent = P.to; $('.skip-it', d).textContent = P.skip;
   $('.face b', d).textContent = b.name; $('[data-when]', d).textContent = `${show(b.in, { day: 'numeric', month: 'long', year: 'numeric' })}`; $('[data-keep]', d).textContent = P.keep;
   const cell = $('.cell', d), mail = $('.mail', d), slot = $('.slot', d), pocket = $('.pocket', d), flap = $('.flap', d), inside = $('.back-in', d), face = $('.face', d), say = $('.post-say', d), copyBox = $('.copy', d), sends = $('.sends', d), cv = make('canvas', { className: 'letter', width: 1080, height: 1350 }); cv.setAttribute('role', 'img');
   let quick = calm, open = true, pending = !!wait, failed = null; const running = new Set();
@@ -502,7 +504,7 @@ const house = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-13 9V-6L
 function drawWay(svg, spot) {
   const M = window.PHmap, W = 560, H = 460, bkk = /bangkok|hospital/.test(spot.dataset.area), legs = JSON.parse(spot.dataset.legs).map(([c, pts]) => [c, pts.map((p) => typeof p === 'string' ? M.st[p] : p)]), end = spot.dataset.at.split(',').map(Number), all = legs.flatMap((l) => l[1]).concat([end]);
   const at = project(all, W, H, [64, 96], bkk ? .03 : 1), [hx, hy] = at(M.home), [ex, ey] = at(end), used = [[hx - 16, hy - 22, hx + 16, hy + 12], [ex - 14, ey - 14, ex + 14, ey + 14]], names = [];
-  const name = (p, text, big) => { const [x, y] = at(p), w = text.length * (big ? 10.4 : 9.2) + 6, h = 22, hit = (b) => used.filter((u) => b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1]).length + (b[0] < 2 || b[2] > W - 2 || b[1] < 2 || b[3] > H - 2 ? 3 : 0); const c = [[x + 21, y + 6, 'start'], [x - 21, y + 6, 'end'], [x, y - 24, 'middle'], [x, y + 32, 'middle'], [x + 13, y + 25, 'start'], [x - 13, y - 14, 'end'], [x + 13, y - 14, 'start'], [x - 13, y + 25, 'end']].map(([X, Y, a]) => { const l = a === 'start' ? X : a === 'end' ? X - w : X - w / 2; return [X, Y, a, [l, Y - 17, l + w, Y - 17 + h]]; }).sort((m, n) => hit(m[3]) - hit(n[3]))[0]; used.push(c[3]); names.push(`<text x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}" text-anchor="${c[2]}"${big ? ' class="b"' : ''}>${text}</text>`); };
+  const name = (p, text, big) => { const [x, y] = at(p), w = text.length * (big ? 10.4 : 9.2) + 6, h = 22, hit = (b) => used.filter((u) => b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1]).length + (b[0] < 2 || b[2] > W - 2 || b[1] < 2 || b[3] > H - 2 ? 3 : 0); const c = [[x + 21, y + 6, 'start'], [x - 21, y + 6, 'end'], [x, y - 24, 'middle'], [x, y + 32, 'middle'], [x + 13, y + 25, 'start'], [x - 13, y - 14, 'end'], [x + 13, y - 14, 'start'], [x - 13, y + 25, 'end']].map(([X, Y, a]) => { const l = a === 'start' ? X : a === 'end' ? X - w : X - w / 2; return [X, Y, a, [l, Y - 17, l + w, Y - 17 + h]]; }).sort((m, n) => hit(m[3]) - hit(n[3]))[0]; used.push(c[3]); names.push(`<text x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}" text-anchor="${c[2]}"${big ? ' class="b"' : ''}>${safe(text)}</text>`); };
   const lines = legs.map(([c, pts]) => { const q = pts.map(at); if (c !== 'air') return `<path class="${c}" d="${pathOf(q)}"/>`; const [a, z] = q, mx = (a[0] + z[0]) / 2 + (z[1] - a[1]) * .16, my = (a[1] + z[1]) / 2 - (z[0] - a[0]) * .16; return `<path class="air" d="M${a[0]} ${a[1]}Q${mx} ${my} ${z[0]} ${z[1]}"/>`; });
   name(M.home, 'Palace Hostel', 1); name(end, svg.dataset.name, 1);
   const seen = new Set(), dots = []; if (bkk) legs.forEach(([c, pts]) => { if (/walk|cab|boat/.test(c)) return; for (const p of [pts[0], pts.at(-1)]) { const [x, y] = at(p), key = `${Math.round(x / 14)}|${Math.round(y / 14)}`; if (seen.has(key)) continue; seen.add(key); dots.push(`<circle class="stop" cx="${x}" cy="${y}" r="7"/>`); used.push([x - 9, y - 9, x + 9, y + 9]); name(p, p[lang === 'th' ? 3 : 2]); } }); else legs.slice(0, -1).forEach(([, pts]) => { const [x, y] = at(pts.at(-1)); if (Math.hypot(x - hx, y - hy) > 20) dots.push(`<circle class="stop" cx="${x}" cy="${y}" r="6"/>`); });
@@ -537,7 +539,7 @@ function spotsPart(root, signal) {
   const dim = () => { if (atlas) $$('.pin', atlas).forEach((g) => g.classList.toggle('off', pins[g.dataset.i].s.hidden)); };
   if (atlas) {
     const svg = $('[data-map]', atlas), near = (e, max) => { const b = svg.getBoundingClientRect(), k = 560 / b.width, x = (e.clientX - b.left) * k, y = (e.clientY - b.top) * k; return pins.filter((p) => !p.s.hidden).map((p) => [Math.hypot(p.x - x, p.y - y), p]).filter((p) => p[0] < max).sort((a, b) => a[0] - b[0])[0]?.[1]; }; let hot = null;
-    const point = (p) => { if (p === hot) return; hot = p; $$('.pin', svg).forEach((g) => g.classList.toggle('on', pins[g.dataset.i] === p)); const tip = $('.tip', svg); if (!tip) return; svg.style.cursor = p ? 'pointer' : ''; tip.innerHTML = p ? `<text x="${p.x}" y="${p.y > 50 ? p.y - 20 : p.y + 34}" text-anchor="${p.x < 130 ? 'start' : p.x > 430 ? 'end' : 'middle'}" class="b">${$('h3', p.s).textContent}</text>` : ''; };
+    const point = (p) => { if (p === hot) return; hot = p; $$('.pin', svg).forEach((g) => g.classList.toggle('on', pins[g.dataset.i] === p)); const tip = $('.tip', svg); if (!tip) return; svg.style.cursor = p ? 'pointer' : ''; tip.innerHTML = p ? `<text x="${p.x}" y="${p.y > 50 ? p.y - 20 : p.y + 34}" text-anchor="${p.x < 130 ? 'start' : p.x > 430 ? 'end' : 'middle'}" class="b"></text>` : ''; if (p) tip.firstChild.textContent = $('h3', p.s).textContent; };
     svg.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') point(near(e, 26)); }); svg.addEventListener('pointerleave', () => point(null)); svg.addEventListener('click', (e) => { const p = near(e, 34); if (p) sheet(p.s); });
     $$('[data-show]', atlas).forEach((b) => b.addEventListener('click', () => { mode = b.dataset.show; $$('[data-show]', atlas).forEach((o) => o.setAttribute('aria-pressed', o === b)); paint(); }));
     paint();

@@ -1,0 +1,13 @@
+# Cloudflare Pages settings for the live website. None of this is secret.
+name = "palace-hostel"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "palace-hostel"
+database_id = "not-created-yet"
+
+[[kv_namespaces]]
+binding = "PHOTOS"
+id = "not-created-yet"
