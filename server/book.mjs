@@ -2,15 +2,14 @@
 // and the letters go out by email through the hostel's own Google account (see sender/README.md).
 import config from '../src/config.mjs';
 import { view } from './content.mjs';
-import { guestMail, guestChat, hostelMail, nightsOf } from './letter.mjs';
-import { DAY, mac, Stop, stop, send, limit, secretOf } from './tools.mjs';
+import { guestMail, guestChat, hostelMail, cardLink, nightsOf } from './letter.mjs';
+import { DAY, mac, Stop, stop, send, limit, secretOf, today, dataNow } from './tools.mjs';
+import { photoPass, photoAgain, photoNews, tellConfirmed, lineOwner } from './whatsapp.mjs';
 
 const HOUR = 36e5, LETTERS = 40;   // Gmail sends to about 100 people a day, and one booking is two letters
-export const today = () => new Date(Date.now() + 7 * HOUR).toISOString().slice(0, 10);   // in Bangkok
 const isDate = (d) => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
 const line = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f\u2028\u2029\u200b-\u200f\u202a-\u202e\ufeff]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const newRef = () => { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; return 'PH-' + Array.from(crypto.getRandomValues(new Uint8Array(5)), (n) => a[n % a.length]).join(''); };
-const dataNow = async (db) => JSON.parse((await db.prepare('SELECT data FROM site WHERE id = 1').first()).data);
 const row = (r) => r && { ...r, more: JSON.parse(r.more) };
 const byRef = async (db, ref) => row(await db.prepare('SELECT * FROM bookings WHERE ref = ?').bind(String(ref)).first());
 export const waiting = async (db) => (await db.prepare("SELECT count(*) AS n FROM bookings WHERE status = 'Request' AND leave >= ?").bind(today()).first()).n;
@@ -43,7 +42,8 @@ async function take(ctx, d) {
   if (!b.name || /https?:|www\.|[@<>]|\.(com|net|org|info|xyz|ru|cn|top|site|online|shop|link|io|gg)\b/i.test(b.name) || (!b.email && !b.wa) || (b.email && !/^[^\s@,;:<>()[\]"'\\]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(b.email)) || (b.wa && !/^\d{8,15}$/.test(b.wa))) no('details');
 
   const old = await byRef(db, b.ref), mine = old && old.email.toLowerCase() === b.email.toLowerCase() && old.wa === b.wa;
-  if (mine) return { ref: old.ref, status: old.status, emailed: !!old.guest_sent, told: !!old.hostel_sent };   // the same booking, sent twice
+  const answer = async (b, emailed, told, data) => { const photo = b.status !== 'Cancelled' && (b.wa || !told) && await photoPass(ctx, b, data); return { ref: b.ref, status: b.status, emailed, told, ...(photo && { photo }) }; };
+  if (mine) return answer(old, !!old.guest_sent, !!old.hostel_sent, await dataNow(db));   // the same booking, sent twice
   if (old) b.ref = newRef();
   const counts = await Promise.all([limit(db, secret, `book ${ip}`, 12, HOUR, 'busy'), limit(db, secret, 'book all', 200, DAY, 'busy'), ...[b.email.toLowerCase(), b.wa].filter(Boolean).map((k) => limit(db, secret, `guest ${k}`, 5, DAY, 'busy'))]);
 
@@ -63,7 +63,7 @@ async function take(ctx, d) {
       if (emailed || told) await db.prepare('UPDATE bookings SET guest_sent = ?, hostel_sent = ? WHERE ref = ?').bind(emailed ? Date.now() : 0, told ? Date.now() : 0, b.ref).run();
     }
   } catch (e) { if (!(e instanceof Stop)) console.error('letters', e); }
-  return { ref: b.ref, status: b.status, emailed, told };
+  return answer(b, emailed, told, data);
 }
 export async function book({ request, env }, url) {
   try {
@@ -75,28 +75,30 @@ export async function book({ request, env }, url) {
 }
 
 /* ---------- In the admin panel: for everyone who is signed in ---------- */
-const forPanel = (b, data) => ({ ...b, nights: nightsOf(b.arrive, b.leave), chat: b.wa && b.status !== 'Cancelled' && b.leave >= today() ? guestChat(b, data) : '' });
+const forPanel = (b, data, news) => ({ ...b, nights: nightsOf(b.arrive, b.leave), chat: b.wa && b.status !== 'Cancelled' && b.leave >= today() ? guestChat(b, data) : '', letter: cardLink(b), ...(news && { photo: news(b) }) });
 async function letterAgain(ctx, b, data) { if (!b.email) return { emailed: false, why: '' }; const { sent, error } = await deliver(ctx, [guestMail(b, data)]); if (sent[0]) { b.guest_sent = Date.now(); await ctx.db.prepare('UPDATE bookings SET guest_sent = ? WHERE ref = ?').bind(b.guest_sent, b.ref).run(); } return { emailed: sent[0], why: WHY[error] || '' }; }
 export const desk = {
   async bookings({ db }) {
-    const data = await dataNow(db), s = await senderOf(db), { results } = await db.prepare('SELECT * FROM bookings ORDER BY leave >= ? DESC, made DESC LIMIT 400').bind(today()).all();
-    return { today: today(), email: !!s, trouble: s?.error ? WHY[s.error] : '', list: results.map((r) => forPanel(row(r), data)) };
+    const data = await dataNow(db), s = await senderOf(db), news = await photoNews(db), { results } = await db.prepare('SELECT * FROM bookings ORDER BY leave >= ? DESC, made DESC LIMIT 400').bind(today()).all();
+    return { today: today(), email: !!s, trouble: s?.error ? WHY[s.error] : '', photos: !!news, list: results.map((r) => forPanel(row(r), data, news)) };
   },
   async booking(ctx) {
     const { db, me, body } = ctx, b = await byRef(db, body.ref) || stop(404, 'That booking isn’t on the list any more.'), data = await dataNow(db), set = async (status) => { b.status = status; b.who = me.name; b.changed = Date.now(); await db.prepare('UPDATE bookings SET status = ?, who = ?, changed = ? WHERE ref = ?').bind(status, b.who, b.changed, b.ref).run(); };
     let out = {};
-    if (body.do === 'confirm') { if (b.status !== 'Confirmed') { await set('Confirmed'); out = await letterAgain(ctx, b, data); } }
+    if (body.do === 'confirm') { if (b.status !== 'Confirmed') { await set('Confirmed'); const [mailed, chatted] = await Promise.all([letterAgain(ctx, b, data), tellConfirmed(ctx, b, data)]); out = { ...mailed, chatted }; } }
     else if (body.do === 'letter') { if (b.status === 'Cancelled') stop(400, 'This booking is cancelled.'); out = await letterAgain(ctx, b, data); if (!out.emailed) stop(502, out.why || 'The letter wasn’t sent.'); }
+    else if (body.do === 'photo') { if (b.status === 'Cancelled') stop(400, 'This booking is cancelled.'); const { ok, why } = await photoAgain(ctx, b, data); if (!ok) stop(502, `The photo wasn’t sent. ${why}`); }
     else if (body.do === 'cancel') await set('Cancelled');
     else if (body.do === 'reopen') await set('Request');
-    else if (body.do === 'remove') { if (b.status !== 'Cancelled' && b.leave >= today()) stop(400, 'Cancel the booking first.'); await db.prepare('DELETE FROM bookings WHERE ref = ?').bind(b.ref).run(); return { ok: true, waiting: await waiting(db) }; }
+    else if (body.do === 'remove') { if (b.status !== 'Cancelled' && b.leave >= today()) stop(400, 'Cancel the booking first.'); await db.batch([db.prepare('DELETE FROM bookings WHERE ref = ?').bind(b.ref), db.prepare('DELETE FROM pictures WHERE ref = ?').bind(b.ref)]); return { ok: true, waiting: await waiting(db) }; }
     else stop(400, 'Something went wrong. Please try again.');
-    return { booking: forPanel(b, data), waiting: await waiting(db), ...out };
+    return { booking: forPanel(b, data, await photoNews(db)), waiting: await waiting(db), ...out };
   },
 };
 
-/* ---------- For owners only: the Google account that sends the letters ---------- */
+/* ---------- For owners only: the Google account that sends the letters, and the WhatsApp line for the photos ---------- */
 export const deskOwner = {
+  ...lineOwner,
   async sender({ db }) { const s = await senderOf(db), to = view(await dataNow(db)).contact.email; return s ? { on: true, to, by: s.by, at: s.at, last: s.last, left: s.left, trouble: s.error ? WHY[s.error] : '' } : { on: false, to }; },
   async connect(ctx) {
     const { db, me, body, secret } = ctx, typed = line(body.address, 400), id = (/\/macros\/(?:u\/\d+\/)?s\/([\w-]{20,200})(?:\/|$)/.exec(typed) || /^(AKfy[\w-]{20,200})$/.exec(typed) || [])[1], data = await dataNow(db), to = view(data).contact.email;

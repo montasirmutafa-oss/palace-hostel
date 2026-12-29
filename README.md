@@ -18,7 +18,7 @@ A bilingual website (English and Thai) that tells the story of a week in Bangkok
 
 The panel is at `/admin/` on the website. Only people with an account can open it. They can see and confirm bookings, change prices, mark a room as full, change photos, house information, contact details and any text in English or Thai. Each change is on the website straight away, and **History** can undo it.
 
-- An **owner** can also add and remove people, and connect the Gmail that sends the letters. A new person gets a link that works once, for 7 days, and chooses their own password.
+- An **owner** can also add and remove people, and connect the Gmail and the WhatsApp number that send the letters. A new person gets a link that works once, for 7 days, and chooses their own password.
 - To make a link for a new owner without the panel, for example when every owner has lost their password, use `tools/owner-link.mjs`. The steps are at the top of that file.
 - Changes made in the panel are kept in a Cloudflare database, not in these files. They stay on the website after `node build.mjs` and a new upload. Where both changed the same thing, the panel wins.
 - If the database can't be reached, visitors see the pages as they were built.
@@ -27,7 +27,8 @@ The panel is at `/admin/` on the website. Only people with an account can open i
 | --- | --- |
 | What can be changed, and the checks | `server/content.mjs` |
 | Signing in, saving, history, people | `server/admin.mjs` |
-| Bookings, and sending the letters | `server/book.mjs`, `server/letter.mjs`, `sender/` |
+| Bookings, and the letters by email | `server/book.mjs`, `server/letter.mjs`, `sender/` |
+| The photo of the letter on WhatsApp | `server/whatsapp.mjs` |
 | Putting the changes onto each page | `functions/_middleware.js` |
 | The panel's own page | `admin/` |
 | The database | `server/schema.sql`, `wrangler.toml` |
@@ -55,13 +56,17 @@ The prices in `src/config.mjs` are the full prices, before any sale, from the ho
 ## Bookings
 
 1. The guest confirms on the website. The booking is checked and saved, and shows in the admin panel under **Bookings**.
-2. The thank-you letter opens on the screen. It also goes to the guest's email, and the hostel gets an email about the booking. This needs the hostel's Gmail to be connected once: see [sender/README.md](sender/README.md).
-3. Someone at the hostel presses **Confirm** in the panel. The guest gets a second letter by email, with a calendar file. **Send the letter on WhatsApp** opens a chat with the guest, with the letter written out.
+2. The thank-you letter opens on the screen. It also goes to the guest's email, and the hostel gets an email about the booking.
+3. The guest presses a button to send the booking to the hostel on WhatsApp. A photo of the letter goes back into the same chat by itself.
+4. Someone at the hostel presses **Confirm** in the panel. The guest gets a second letter by email, with a calendar file, and a message in the WhatsApp chat if they wrote in the last 24 hours. **Send the letter on WhatsApp** opens a chat with the guest, with the letter written out.
 
-- **WhatsApp is one press, not automatic.** WhatsApp lets a business write first only through its paid service. The guest's own button puts the booking and the letter in a chat with the hostel.
+The emails and the WhatsApp photos each need to be connected once, in the panel under **Letters**. The steps are in [sender/README.md](sender/README.md). Until then, the website leaves them out and tells guests nothing about them.
+
+- **On WhatsApp the guest writes first.** WhatsApp lets a business write first only through its paid service.
+- **Bookings marks each guest whose photo didn't go out,** with the reason.
 - **If the email isn't connected, or fails,** the guest is asked to send the booking on WhatsApp, so none is missed.
 - **Bookings from other sites aren't here.** The panel doesn't know about Booking.com or Agoda, so check those before you confirm.
-- The rules, the price and the limits against misuse are in `server/book.mjs`. What the letters say is in `server/letter.mjs`.
+- The rules, the price and the limits against misuse are in `server/book.mjs`. A photo is sent only to the phone number of the booking, or to someone who has the link to the letter. What the letters say is in `server/letter.mjs`.
 
 ## Putting it online
 

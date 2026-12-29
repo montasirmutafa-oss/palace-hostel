@@ -377,7 +377,7 @@ function bookPart(root, signal) {
     e.preventDefault(); if (busy || !check(draft.step)) return; err.textContent = ''; if (!draft.step) return to(1);
     if (!C.bookingSystem) { beads[2].setAttribute('aria-current', 'step'); letter(done({ state: hosted ? 'demo' : 'wa' }), { after: leave }); return; }
     busy = true; next.setAttribute('aria-disabled', true); const b = booking();
-    const answer = post({ type: 'booking', lang, ref: b.ref, in: b.in, out: b.out, room: b.room, guests: b.guests, why: b.why, hospital: b.why === 'treatment' ? b.hospital : '', company: b.why === 'work' ? b.company : '', name: b.name, email: b.email, wa: b.wa, flight: b.flight, note: b.note, total: quote(b.room, b.guests, nightsOf(b.in, b.out)).total, site: $('#b-site', f).value }).then((r) => { if (!r.ok) throw r; /* until the hostel has been told by email, the guest still has to send the booking on WhatsApp */ return done({ ref: r.ref, state: !r.told ? 'wa' : r.status === 'Confirmed' ? 'ok' : 'asked', emailed: r.emailed }); });
+    const answer = post({ type: 'booking', lang, ref: b.ref, in: b.in, out: b.out, room: b.room, guests: b.guests, why: b.why, hospital: b.why === 'treatment' ? b.hospital : '', company: b.why === 'work' ? b.company : '', name: b.name, email: b.email, wa: b.wa, flight: b.flight, note: b.note, total: quote(b.room, b.guests, nightsOf(b.in, b.out)).total, site: $('#b-site', f).value }).then((r) => { if (!r.ok) throw r; /* until the hostel has been told by email, the guest still has to send the booking on WhatsApp */ const b = done({ ref: r.ref, state: !r.told ? 'wa' : r.status === 'Confirmed' ? 'ok' : 'asked', emailed: r.emailed, photo: !!r.photo }); if (r.photo) { store.set('ph-photo', { ref: b.ref, key: r.photo }); handIn(b); } return b; });
     answer.catch(() => {}); // letter() reports it once the envelope has landed
     try { await letter(b, { wait: answer, after: leave }); }
     catch (r) { if (r?.error === 'full') { C.rooms[b.room].closed = true; sum(); bad(U.e.full); } else if (r?.error === 'price') bad(U.e.price); else { err.textContent = U.e.net; send.href = wa(C.whatsapp, bookingText(b)); send.hidden = false; } }
@@ -412,13 +412,20 @@ async function drawCard(cv, b, ribbon) {
   put('Palace Hostel', 1222, '400 66px Damion, cursive', 600); put(`${b.ref ? b.ref + '   ' : ''}${C.phoneText}`, 1268, '500 28px Anuphan, sans-serif', 860);
   cv.setAttribute('aria-label', fill(U.card.alt, { name, nights: nightText(n) }));
 }
+/* The hostel's WhatsApp answers the guest with a photo of the letter. This hands that photo in, out of sight.
+   If the guest leaves the page too soon, the next page with the letter does it. */
+async function handIn(b) {
+  const job = store.get('ph-photo'); if (job?.ref !== b.ref) return;
+  const cv = make('canvas', { width: 1080, height: 1350 }); await drawCard(cv, b, dow(b.in)); const pic = await new Promise((r) => cv.toBlob(r, 'image/jpeg', .88)); if (!pic) return;
+  for (const t of [0, 2000, 8000]) { await wait_(t); try { const r = await fetch(`${C.bookingSystem.replace(/book$/, 'letter')}?ref=${b.ref}`, { method: 'POST', headers: { 'content-type': 'image/jpeg', 'x-palace': '1', 'x-letter': job.key }, body: pic }); if (r.ok || r.status < 500) return store.set('ph-photo', null); } catch { /* try again */ } }
+}
 function cardPart(root) {
   const cv = $('#card', root); if (!cv) return;
   const b = readCard(); $('[data-empty]', root).hidden = !!b; $('[data-full]', root).hidden = !b; if (!b) return;
   const T = U.card, note = $('[data-card-note]', root); let born = dow(b.in);
   $('[data-card-title]', root).textContent = fill(T.title, { name: b.name }).replace('Thank you', 'Thank\u00a0you');
   $('[data-card-state]', root).textContent = stateText(b);
-  if (b.state === 'wa' && !b.visitor) { $('[data-again]', root).hidden = false; $('[data-hostel-wa]', root).href = wa(C.whatsapp, bookingText(b)); }
+  if (!b.visitor && (b.state === 'wa' || (b.photo && b.wa))) { const a = $('[data-hostel-wa]', root); $('[data-again]', root).hidden = false; a.href = wa(C.whatsapp, bookingText(b)); if (b.state !== 'wa') a.textContent = U.post.getWa; } if (b.photo && !b.visitor && !hosted) handIn(b);
   const words = cardWords(b), self = selfLinks(b); $('[data-self-wa]', root).href = self.wa; $('[data-self-mail]', root).href = self.mail;
   $('[data-gcal]', root).href = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Palace Hostel, Bangkok')}&dates=${b.in.replace(/-/g, '')}/${b.out.replace(/-/g, '')}&location=${encodeURIComponent('Palace Hostel, 589 Soi Sukhumvit 101, Bangkok 10260')}&details=${encodeURIComponent(words)}`;
   const paint = () => { $$('[data-born]', root).forEach((e) => e.setAttribute('aria-pressed', +e.dataset.born === born && paint.chosen)); return drawCard(cv, b, born); };
@@ -433,9 +440,10 @@ function cardPart(root) {
   paint(); $('[data-replay]', root).addEventListener('click', () => letter(b));
   if (store.get('ph-seen') !== b.ref) letter(b);
 }
+const withPhoto = (b, text) => b.photo && (b.wa || b.state === 'wa') ? `${text.trim()} ${b.state === 'wa' ? U.post.photo : U.post.photoToo}` : text;
 const stateText = (b) => {
-  const T = U.card; if (b.visitor) return fill(T.see, { day: show(b.in, { weekday: 'long', day: 'numeric', month: 'long' }) }); if (b.state === 'demo') return T.demo; if (b.state === 'wa') return b.opened ? U.opened : T.wait;
-  return `${b.state === 'ok' ? T.ok : T.asked} ${sentText(b)}`;
+  const T = U.card; if (b.visitor) return fill(T.see, { day: show(b.in, { weekday: 'long', day: 'numeric', month: 'long' }) }); if (b.state === 'demo') return T.demo; if (b.state === 'wa') return b.opened ? U.opened : withPhoto(b, T.wait);
+  return withPhoto(b, `${b.state === 'ok' ? T.ok : T.asked} ${sentText(b)}`);
 };
 const sentText = (b) => b.emailed ? fill(U.card.toMail, { email: b.email }) : b.email ? U.card.toNone : '';
 const cardWords = (b) => { const T = U.card, link = cardUrl(b), status = b.visitor || b.state === 'demo' ? '' : b.state === 'ok' ? T.booked : T.request; return [`${fill(T.title, { name: b.name })} / ขอบคุณ`, 'Palace Hostel, Bangkok', status && `${status}: ${b.ref}`, `${show(b.in)} – ${show(b.out)} (${nightText(nightsOf(b.in, b.out))})`, `${U.rooms[b.room]}, ${guestText(b.guests)}`, '589 Soi Sukhumvit 101 (Punnawithi 17), Bangkok 10260', C.phoneText, link && `${T.view} ${link}`].filter(Boolean).join('\n'); };
@@ -479,7 +487,7 @@ async function letter(b, { wait, after } = {}) {
 
   /* 2. What the letter says next to it */
   const T = U.card, self = selfLinks(b), told = b.state === 'ok' || b.state === 'asked', list = b.visitor ? [] : [['wa', 'WhatsApp', !told && b.wa && '+' + b.wa], ['mail', U.emailL, b.email, b.emailed]].filter((r) => r[2]);
-  $('#post-h', d).textContent = fill(P.h[kind()], { name: b.name }); $('[data-say]', d).textContent = kind() === 'wa' && !b.opened ? P.waSay : kind() === 'ok' ? sentText(b) : kind() === 'asked' ? `${P.soon} ${sentText(b)}` : stateText(b); sends.hidden = !list.length;
+  $('#post-h', d).textContent = fill(P.h[kind()], { name: b.name }); $('[data-say]', d).textContent = kind() === 'wa' && !b.opened ? withPhoto(b, P.waSay) : kind() === 'ok' ? withPhoto(b, sentText(b)) : kind() === 'asked' ? withPhoto(b, `${P.soon} ${sentText(b)}`) : stateText(b); sends.hidden = !list.length;
   const rows = list.map(([k, name, to, sent]) => { const st = make('span', { className: 'st' }), li = make('li', {}, make('span', { className: 'ic', innerHTML: SIGN[k] }), make('b', { textContent: name }), make('span', { className: 'to', textContent: to }), st); sends.append(li); return { li, fly: !told || sent, land() { li.classList.add('in'); if (b.state === 'demo') st.textContent = P.demo; else if (sent) { li.classList.add('sent'); st.textContent = P.sent; } else if (k === 'wa') st.textContent = P.withIt; else st.append(make('a', { href: self[k], target: '_blank', rel: 'noopener', textContent: told ? P.notSent : P.ready })); } }; });
   if ((b.state === 'wa' || (told && b.wa)) && !b.visitor) { const h = $('[data-hostel]', d); $('[data-hostel-row]', d).hidden = false; h.textContent = told ? P.getWa : P.hostel; h.href = wa(C.whatsapp, bookingText(b)); $('[data-keep]', d).classList.add('line'); }
   await drawn; await pause(550);

@@ -75,3 +75,5 @@ dl{margin:0;display:grid;gap:.35rem 1.5rem}dl>div{display:grid;grid-template-col
 #toast p{border:2px solid #fff;max-width:34rem;padding:.8rem 1.2rem;border-radius:.45rem;background:var(--green);color:#fff;font-weight:500;pointer-events:auto}#toast p.bad{background:var(--red)}#toast a{color:inherit}
 dialog{width:min(30rem,100% - 2rem);padding:1.5rem;border:0;border-radius:.6rem;color:inherit}dialog::backdrop{background:#1d1238b3}dialog>*+*{margin-top:1rem}
 dialog ul{margin:0;padding-left:1.2rem;max-height:45vh;overflow:auto}
+.miss{background:#fff4d1;padding:.6rem .85rem;border-radius:6px;font-weight:500}.miss a{color:inherit;font-weight:600}.miss .plain{margin-left:.35rem}
+.set>.big+p{margin-top:.5rem}.set>p+.steps,.set>p+.item{margin-top:1.25rem}

@@ -37,10 +37,10 @@ export function guestMail(b, data) {
   return { to: b.email, ...(contact.email && { replyTo: contact.email }), subject: sure ? t(`You’re booked at Palace Hostel, ${b.ref}`, `จองแล้ว: Palace Hostel ${b.ref}`) : t(`Thank you for your booking request, ${b.ref}`, `ขอบคุณสำหรับคำขอจอง ${b.ref}`), text, html, ...(sure && { ics: ics(b) }) };
 }
 
-/* The same letter as a WhatsApp message */
-export function guestChat(b, data) {
+/* The same letter as a WhatsApp message. Without the link, it is what stands under the photo of the letter. */
+export function guestChat(b, data, linked = true) {
   const { t, say, link, room, n } = parts(b, data), o = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
-  return [title(b) + (b.lang === 'th' ? '' : ' / ขอบคุณ'), say, '', `${t('Booking number', 'หมายเลขการจอง')}: ${b.ref}`, `${day(b.arrive, b.lang, o)} – ${day(b.leave, b.lang, o)} (${n} ${t(n === 1 ? 'night' : 'nights', 'คืน')})`, `${room}${b.units > 1 ? ` x ${b.units}` : ''}`, b.total && `${t('Total', 'ยอดรวม')}: ${b.total.toLocaleString('en-US')} ${t('baht', 'บาท')}`, '', `${t('Your letter', 'จดหมายของคุณ')}: ${link}`].filter((x) => x || x === '').join('\n');
+  return [title(b) + (b.lang === 'th' ? '' : ' / ขอบคุณ'), say, '', `${t('Booking number', 'หมายเลขการจอง')}: ${b.ref}`, `${day(b.arrive, b.lang, o)} – ${day(b.leave, b.lang, o)} (${n} ${t(n === 1 ? 'night' : 'nights', 'คืน')})`, `${room}${b.units > 1 ? ` x ${b.units}` : ''}`, b.total && `${t('Total', 'ยอดรวม')}: ${b.total.toLocaleString('en-US')} ${t('baht', 'บาท')}`, linked && '', linked && `${t('Your letter', 'จดหมายของคุณ')}: ${link}`].filter((x) => x || x === '').join('\n');
 }
 
 /* Tells the hostel about a new booking */

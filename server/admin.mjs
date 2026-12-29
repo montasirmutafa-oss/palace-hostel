@@ -111,7 +111,7 @@ const owner = {
   async role({ db, body }) { const p = await person(db, body.id), role = ['owner', 'staff'].includes(body.role) ? body.role : stop(400, 'Choose what this person can do.'); if (p.role === 'owner' && role === 'staff' && await lastOwner(db, p.id)) stop(400, 'There must be at least one owner.'); await db.prepare('UPDATE people SET role = ? WHERE id = ?').bind(role, p.id).run(); return { ok: true }; },
   async remove({ db, me, body }) { const p = await person(db, body.id); if (p.id === me.id) stop(400, 'You can’t remove yourself. Another owner can do it.'); await db.batch([db.prepare('DELETE FROM sessions WHERE person = ?').bind(p.id), db.prepare('DELETE FROM links WHERE person = ?').bind(p.id), db.prepare('DELETE FROM people WHERE id = ?').bind(p.id)]); return { ok: true }; },
 };
-const READ = new Set(['site', 'history', 'people', 'me', 'bookings', 'sender']);
+const READ = new Set(['site', 'history', 'people', 'me', 'bookings', 'sender', 'line']);
 
 export async function admin({ request, env }, url) {
   const name = url.pathname.slice('/admin/api/'.length), db = env.DB;

@@ -25,7 +25,7 @@ if (!hosted) {
   rmSync('dist', { recursive: true, force: true }); mkdirSync('dist');
   for (const f of [...Object.keys(pages), '404.html', 'robots.txt', 'sitemap.xml', 'css', 'js', 'fonts', 'images', 'th', 'admin']) if (existsSync(f)) cpSync(f, `dist/${f}`, { recursive: true });
   cpSync('sender/Code.gs', 'dist/admin/sender.txt'); // the panel shows it, ready to copy
-  writeFileSync('dist/_routes.json', JSON.stringify({ version: 1, include: ['/', '/th/', ...paths.flatMap((f) => [`/${f}`, `/th/${f}`]), '/admin', '/admin/*', '/api/book', '/images/u-*'], exclude: ['/admin/panel.css', '/admin/panel.js'] }, null, 1));
+  writeFileSync('dist/_routes.json', JSON.stringify({ version: 1, include: ['/', '/th/', ...paths.flatMap((f) => [`/${f}`, `/th/${f}`]), '/admin', '/admin/*', '/api/book', '/api/letter', '/api/whatsapp', '/images/u-*'], exclude: ['/admin/panel.css', '/admin/panel.js'] }, null, 1));
   console.log(`Built ${Object.keys(pages).length} pages in English and Thai.${config.url ? '' : ' Tip: set url in src/config.mjs before you put the site online.'}`);
 } else {
   if (existsSync(hosted)) rmSync(hosted, { recursive: true }); mkdirSync(hosted, { recursive: true });
